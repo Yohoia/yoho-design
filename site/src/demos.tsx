@@ -9,6 +9,7 @@ import { ChatComposer as PairedChatComposer } from "../../components/chat-compos
 import type { AgentTask } from "../../components/agent-inbox-clean";
 import type { Checkpoint } from "../../components/agent-checkpoints-clean";
 import type { GroupAgent, GroupMessage } from "../../components/agent-group-clean";
+import type { IslandStatus, IslandStep } from "../../components/agent-island-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -55,6 +56,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "agent-island": (m) => <AgentIslandGallery m={m} />,
   "agent-group": (m) => <AgentGroupGallery m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsGallery m={m} />,
   "agent-inbox": (m) => <AgentInboxGallery m={m} />,
@@ -272,6 +274,90 @@ function createGroupAgents(states: Record<string, "queued" | "working" | "done">
     { id: "perplexity", name: "Perplexity", logo: <PerplexityGroupLogo />, task: "Cite the sources", state: states.perplexity ?? "queued" },
     { id: "mistral", name: "Mistral", logo: <MistralGroupLogo />, task: "Translate to German", state: states.mistral ?? "queued" },
   ];
+}
+
+const ISLAND_AGENT = { id: "lumen", name: "Lumen" };
+
+const ISLAND_TIMELINE: Array<{ at: number; step: IslandStep; progress: number }> = [
+  { at: 0, step: { id: "s1", kind: "think", label: "Thinking about the logout bug" }, progress: 0.14 },
+  { at: 3, step: { id: "s2", kind: "search", label: "Searching for “session expired”", detail: "7 hits" }, progress: 0.32 },
+  { at: 5, step: { id: "s3", kind: "read", label: "Reading session.ts", detail: "212 lines" }, progress: 0.5 },
+  { at: 7, step: { id: "s4", kind: "read", label: "Reading middleware.ts", detail: "88 lines" }, progress: 0.67 },
+  { at: 9, step: { id: "s5", kind: "edit", label: "Editing session.ts", detail: "+12 −4" }, progress: 0.84 },
+  { at: 11, step: { id: "s6", kind: "run", label: "Running the tests", detail: "48 passed" }, progress: 0.96 },
+];
+
+function AgentIslandGallery({ m }: { m: DemoModule }) {
+  return (
+    <div style={{ height: 194, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+      <m.AgentIsland
+        agent={ISLAND_AGENT}
+        status="working"
+        progress={0.35}
+        elapsed={4}
+        defaultOpen
+        steps={[
+          ISLAND_TIMELINE[0].step,
+          ISLAND_TIMELINE[1].step,
+        ]}
+        onPauseChange={() => {}}
+        onStop={() => {}}
+      />
+    </div>
+  );
+}
+
+function AgentIslandDetail({ m }: { m: DemoModule }) {
+  const [elapsed, setElapsed] = useState(0);
+  const [status, setStatus] = useState<IslandStatus>("working");
+  const [stopped, setStopped] = useState(false);
+
+  useEffect(() => {
+    if (status !== "working") return;
+    const timer = window.setInterval(() => {
+      setElapsed((prev) => {
+        const next = prev + 1;
+        if (next >= 13) {
+          setStatus("done");
+          return 13;
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [status]);
+
+  const activeItems = stopped
+    ? []
+    : ISLAND_TIMELINE.filter((item) => item.at <= elapsed);
+  const steps = activeItems.map((item) => item.step);
+  const progress =
+    status === "done"
+      ? 1
+      : activeItems.length > 0
+        ? activeItems[activeItems.length - 1].progress
+        : 0.14;
+
+  return (
+    <div style={{ minHeight: 204, display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: 10 }}>
+      <m.AgentIsland
+        agent={ISLAND_AGENT}
+        status={status}
+        progress={progress}
+        elapsed={elapsed}
+        summary="Fixed the logout bug"
+        steps={steps}
+        onPauseChange={(paused: boolean) => {
+          setStatus(paused ? "paused" : "working");
+        }}
+        onStop={() => {
+          setStopped(true);
+          setStatus("idle");
+          setElapsed(0);
+        }}
+      />
+    </div>
+  );
 }
 
 function AgentGroupGallery({ m }: { m: DemoModule }) {
@@ -995,6 +1081,7 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "agent-island": (m) => <AgentIslandDetail m={m} />,
   "agent-group": (m) => <AgentGroupDetail m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsDetail m={m} />,
   "agent-inbox": (m) => <AgentInboxDetail m={m} />,

@@ -247,6 +247,50 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "agent-island": {
+    extraProps: [
+      {
+        name: "kind",
+        type: '"think" | "search" | "read" | "edit" | "run" | "write" | "tool"',
+        defaultValue: null,
+        description: "Picks the step's glyph in the panel – and its color while the agent is on it",
+        required: false,
+      },
+      {
+        name: "label / detail",
+        type: "string / string",
+        defaultValue: null,
+        description: 'What the agent does ("Reading session.ts"), and a short fact on the right in the panel ("212 lines", "+12 −4")',
+        required: false,
+      },
+    ],
+    keyboard: [
+      { keys: ["Enter", "Space"], join: "or", action: "Open the panel from the pill, or activate the panel head to close it back" },
+      { keys: ["Esc"], action: "Close the open panel and return focus to the pill" },
+      { keys: ["Tab"], action: "Move focus across the panel head, Pause/Resume, and Stop buttons" },
+    ],
+    accessibility: [
+      'The pill is a button with aria-expanded; its name says the agent, what it is doing and "Show details"',
+      "In the panel the head is the button that closes it again; Escape and a click outside close it too, and focus goes back to the pill",
+      "A polite live region says each new step and when the run is done",
+      "Pause, Resume and Stop are plain buttons with their words; a focus ring shows only for the keyboard",
+      "Colors only add to the glyphs and words – the state is always in text as well",
+    ],
+    motion: [
+      "The pill changes width to fit each new step with a small spring, while the old words blur out upwards and the new ones blur in",
+      "Opening grows the same shape into the panel – the ring stays in its corner",
+      "The ring fills as the run goes on and turns into a green check; the agent's pixel mark twinkles while it works and the current step shimmers",
+      "A finished step's colored glyph fades into a grey check",
+      "Reduced motion turns all of it off – the shape and the words just change",
+    ],
+    responsive: [
+      "The pill is as wide as its words, up to 360px or the room it has; long steps end in …",
+      "The panel is 340px wide, narrower in a smaller container",
+      "Three step rows at a fixed height, so the panel doesn't jump while steps come in",
+      "It overlays what's below when it opens – give it a place at the top, like an island",
+      'White in light mode, black in dark mode: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "agent-group": {
     extraProps: [
       {
