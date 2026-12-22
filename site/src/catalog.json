@@ -12,6 +12,18 @@
     ]
   },
   {
+    "slug": "agent-group",
+    "title": "Agent Group",
+    "description": "A lead agent and its subagents as a small pill of logos that unfolds into the group – what each one was handed, who is at work and the last message between them.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "agent-checkpoints",
     "title": "Agent Checkpoints",
     "description": "An agent's run as a line of checkpoints, like git for agents – rewind to any of them and a new attempt branches out of it, while the one it left fades back but stays.",

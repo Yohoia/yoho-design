@@ -247,6 +247,61 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "agent-group": {
+    extraProps: [
+      {
+        name: "task",
+        type: "string",
+        defaultValue: null,
+        description: "What the lead handed this subagent – shimmers while it works",
+        required: false,
+      },
+      {
+        name: "state",
+        type: '"queued" | "working" | "done"',
+        defaultValue: '"queued"',
+        description: "A dashed ring and a faint row, a turning arc, or a check",
+        required: false,
+      },
+      {
+        name: "logo / color",
+        type: "ReactNode / string",
+        defaultValue: null,
+        description:
+          "The agent's logo in a circle – white, dark in dark mode; without it its pixel mark, in color if given",
+        required: false,
+      },
+    ],
+    keyboard: [
+      { keys: ["Enter", "Space"], join: "or", action: "Unfold the group from the folded pill, or press ✕ to fold it back" },
+      { keys: ["Esc"], action: "Fold the open group back into the pill and return focus to the pill" },
+      { keys: ["↑", "↓"], join: "or", action: "Scroll the subagents list when more than eight subagents are shown" },
+    ],
+    accessibility: [
+      'The folded pill is one button with aria-expanded; its name says the job, who leads how many subagents, how many are at work and done, and "Show the group"',
+      'Open, the card is a group named by its title; ✕ folds it and so does Escape anywhere inside – focus moves to ✕ on opening and back to the pill on folding',
+      "Each subagent reads out its name, its state and its task; the logos and status icons are hidden from screen readers",
+      'The message reads "Last message, from Grok to Claude: …"; the full text is its tooltip when it ends in …',
+      "✕ has a 44px touch target, larger than the 28px it shows",
+      "The state is never color alone – queued, at work and done each have their own icon; a focus ring shows only for the keyboard",
+    ],
+    motion: [
+      "Unfolding is one shared morph: the white shape grows from the pill to the card while every logo flies from the stack to its place – the lead's to the top, each subagent's to its row – fading straight to its own opacity, faint for the queued ones",
+      "What only the open card has – the title, the line, the tasks, the status icons, the message – blurs in; the subagents that weren't in the pill blur in at their rows",
+      "Folding runs it backwards: the card's contents stay inside the shrinking shape and the logos fly back into the pill",
+      "While a subagent works its task shimmers and its arc turns; a new status pops in, a new message blurs in",
+      "Reduced motion turns all of it off – the card just switches",
+    ],
+    responsive: [
+      "Open 340px wide, narrower in a smaller box; the pill is as wide as its logos",
+      "The card grows around the pill – give it room, or put it where it can open over the page",
+      "Long titles, names, tasks and the message end in …; the at-work tag and the status icons always stay",
+      "More than eight subagents scroll inside the card, with a soft edge at the bottom; the list can be focused and scrolled with the arrow keys",
+      'A group without subagents yet shows only its head: "Claude has no subagents yet"',
+      "Mirrors in RTL – the line, the arrow in the message and the corners",
+      'Light and dark: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"; the logo circles turn dark and dark logos light',
+    ],
+  },
   "agent-checkpoints": {
     extraProps: [
       {

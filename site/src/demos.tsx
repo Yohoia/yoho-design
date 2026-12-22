@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   Add01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Copy01Icon, Folder01Icon,
   Search01Icon, SparklesIcon, Settings01Icon, File01Icon, Globe02Icon,
@@ -8,6 +8,7 @@ import { YohoMark } from "./brand";
 import { ChatComposer as PairedChatComposer } from "../../components/chat-composer-clean";
 import type { AgentTask } from "../../components/agent-inbox-clean";
 import type { Checkpoint } from "../../components/agent-checkpoints-clean";
+import type { GroupAgent, GroupMessage } from "../../components/agent-group-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -54,6 +55,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "agent-group": (m) => <AgentGroupGallery m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsGallery m={m} />,
   "agent-inbox": (m) => <AgentInboxGallery m={m} />,
   "decision-card": (m) => <DecisionCardGallery m={m} />,
@@ -180,6 +182,204 @@ function ToolCallDetail({ m }: { m: DemoModule }) {
     </m.ToolCallGroup>
     {phase === 3 && <p className="demo-message">The project notes have been reviewed. Your research brief is ready.</p>}
   </div>;
+}
+
+function ClaudeGroupLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path
+        fill="#D97757"
+        d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"
+      />
+    </svg>
+  );
+}
+
+function GrokGroupLogo() {
+  return (
+    <svg viewBox="0 0 33.4 32" fill="currentColor">
+      <path d="M12.8734 20.5407L23.9549 12.3506C24.4982 11.9491 25.2747 12.1057 25.5336 12.7294C26.896 16.0185 26.2873 19.9712 23.5766 22.6851C20.866 25.3989 17.0944 25.9941 13.6471 24.6386L9.88123 26.3843C15.2826 30.0806 21.8416 29.1665 25.9403 25.0601C29.1914 21.8051 30.1983 17.3683 29.2568 13.3673L29.2653 13.3758C27.9 7.49809 29.601 5.14871 33.0853 0.344576C33.1677 0.230667 33.2502 0.116757 33.3327 0L28.7476 4.59055V4.57631L12.8706 20.5436" />
+      <path d="M10.5867 22.5312C6.70979 18.8234 7.37821 13.0852 10.6862 9.77618C13.1323 7.3271 17.14 6.32755 20.6385 7.79698L24.3959 6.05986C23.719 5.57005 22.8514 5.04322 21.8559 4.67301C17.3562 2.81914 11.969 3.7418 8.31115 7.40114C4.79271 10.9238 3.68626 16.3402 5.58628 20.9621C7.0056 24.4164 4.67893 26.8597 2.3352 29.3259C1.50465 30.2001 0.67126 31.0744 0 31.9999L10.5838 22.534" />
+    </svg>
+  );
+}
+
+function ChatGptGroupLogo() {
+  return (
+    <svg viewBox="0 0 68.614 68.002" fill="currentColor">
+      <path d="M26.3166 24.7525V18.2923C26.3166 17.7482 26.5208 17.3401 26.9966 17.0684L39.9853 9.5882C41.7533 8.56821 43.8615 8.09244 46.0372 8.09244C54.1973 8.09244 59.3658 14.4167 59.3658 21.1486C59.3658 21.6245 59.3658 22.1686 59.2976 22.7127L45.8331 14.8243C45.0172 14.3486 44.2009 14.3486 43.385 14.8243L26.3166 24.7525ZM56.6454 49.9134V34.4766C56.6454 33.5244 56.2371 32.8444 55.4213 32.3685L38.3529 22.4403L43.9291 19.244C44.405 18.9723 44.8131 18.9723 45.289 19.244L58.2776 26.7242C62.018 28.9005 64.5338 33.5244 64.5338 38.0122C64.5338 43.1802 61.4739 47.9406 56.6454 49.9128V49.9134ZM22.3045 36.3131L16.7284 33.0492C16.2526 32.7775 16.0484 32.3692 16.0484 31.8251V16.8649C16.0484 9.58891 21.6245 4.08038 29.1729 4.08038C32.0293 4.08038 34.6809 5.03262 36.9255 6.7326L23.5292 14.485C22.7134 14.9608 22.3052 15.6408 22.3052 16.5932V36.3137L22.3045 36.3131ZM34.307 43.2491L26.3166 38.7611V29.2412L34.307 24.7532L42.2968 29.2412V38.7611L34.307 43.2491ZM39.4411 63.9219C36.5848 63.9219 33.9333 62.9697 31.6886 61.2699L45.0848 53.5173C45.9007 53.0415 46.3089 52.3615 46.3089 51.4091V31.6886L51.9533 34.9525C52.4291 35.2242 52.6333 35.6324 52.6333 36.1766V51.1369C52.6333 58.4128 46.9889 63.9214 39.4411 63.9214V63.9219ZM23.3245 48.7576L10.3358 41.2775C6.59541 39.1011 4.07967 34.4773 4.07967 29.9894C4.07967 24.7532 7.2078 20.0612 12.0356 18.0889V33.5933C12.0356 34.5455 12.4439 35.2255 13.2597 35.7014L30.2605 45.5613L24.6844 48.7576C24.2086 49.0293 23.8003 49.0293 23.3245 48.7576ZM22.5769 59.9099C14.8926 59.9099 9.24834 54.1297 9.24834 46.9895C9.24834 46.4454 9.31651 45.9013 9.38411 45.3572L22.7804 53.1097C23.5962 53.5856 24.4127 53.5856 25.2284 53.1097L42.2968 43.2498V49.71C42.2968 50.2541 42.0927 50.6622 41.6168 50.9339L28.6283 58.4141C26.8601 59.4341 24.752 59.9099 22.5762 59.9099H22.5769ZM39.4411 68.0017C47.6694 68.0017 54.5372 62.1538 56.1019 54.4013C63.718 52.4291 68.6141 45.2889 68.6141 38.0129C68.6141 33.2526 66.5743 28.6288 62.9021 25.2966C63.2421 23.8685 63.4462 22.4403 63.4462 21.0129C63.4462 11.2887 55.5578 4.01207 46.4454 4.01207C44.6098 4.01207 42.8416 4.28375 41.0735 4.89614C38.0129 1.90392 33.7968 0 29.1729 0C20.9447 0 14.0769 5.84782 12.5122 13.6003C4.89614 15.5725 0 22.7127 0 29.9887C0 34.749 2.03983 39.3728 5.71204 42.705C5.37205 44.1331 5.16797 45.5613 5.16797 46.9889C5.16797 56.713 13.0563 63.9895 22.1686 63.9895C24.0044 63.9895 25.7725 63.7179 27.5407 63.1055C30.6005 66.0977 34.8166 68.0017 39.4411 68.0017Z" />
+    </svg>
+  );
+}
+
+function CursorGroupLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M12 1.5L21 6.75V17.25L12 22.5L3 17.25V6.75L12 1.5Z" fill="currentColor" />
+      <path d="M12 12L21 6.75V17.25L12 22.5V12Z" fill="#ffffff" fillOpacity="0.28" />
+      <path d="M12 12L21 6.75L12 1.5L3 6.75L12 12Z" fill="#ffffff" fillOpacity="0.55" />
+    </svg>
+  );
+}
+
+function GeminiGroupLogo() {
+  const id = "gem" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <defs>
+        <linearGradient id={id} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#1C7DFF" />
+          <stop offset="0.5" stopColor="#1C69FF" />
+          <stop offset="1" stopColor="#B04DFF" />
+        </linearGradient>
+      </defs>
+      <path
+        fill={`url(#${id})`}
+        d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"
+      />
+    </svg>
+  );
+}
+
+function PerplexityGroupLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="#1FB8CD">
+      <path d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z" />
+    </svg>
+  );
+}
+
+function MistralGroupLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="#FA520F">
+      <path d="M17.143 3.429v3.428h-3.429v3.429h-3.428V6.857H6.857V3.43H3.43v13.714H0v3.428h10.286v-3.428H6.857v-3.429h3.429v3.429h3.429v-3.429h3.428v3.429h-3.428v3.428H24v-3.428h-3.43V3.429z" />
+    </svg>
+  );
+}
+
+const GROUP_LEAD: GroupAgent = {
+  id: "claude",
+  name: "Claude",
+  logo: <ClaudeGroupLogo />,
+};
+
+function createGroupAgents(states: Record<string, "queued" | "working" | "done"> = {}): GroupAgent[] {
+  return [
+    { id: "grok", name: "Grok", logo: <GrokGroupLogo />, task: "Pull competitor prices", state: states.grok ?? "queued" },
+    { id: "chatgpt", name: "ChatGPT", logo: <ChatGptGroupLogo />, task: "Check the plan names", state: states.chatgpt ?? "queued" },
+    { id: "cursor", name: "Cursor", logo: <CursorGroupLogo />, task: "Wire the yearly toggle", state: states.cursor ?? "queued" },
+    { id: "gemini", name: "Gemini", logo: <GeminiGroupLogo />, task: "Draw the comparison chart", state: states.gemini ?? "queued" },
+    { id: "perplexity", name: "Perplexity", logo: <PerplexityGroupLogo />, task: "Cite the sources", state: states.perplexity ?? "queued" },
+    { id: "mistral", name: "Mistral", logo: <MistralGroupLogo />, task: "Translate to German", state: states.mistral ?? "queued" },
+  ];
+}
+
+function AgentGroupGallery({ m }: { m: DemoModule }) {
+  const agents = createGroupAgents({ grok: "done", chatgpt: "working", cursor: "working" });
+  return (
+    <m.AgentGroup
+      title="Pricing launch"
+      lead={GROUP_LEAD}
+      agents={agents}
+      defaultOpen
+      message={{ from: "grok", to: "claude", text: "Done – 14 prices, 3 changed this week" }}
+    />
+  );
+}
+
+function AgentGroupDetail({ m }: { m: DemoModule }) {
+  const [open, setOpen] = useState(false);
+  const [states, setStates] = useState<Record<string, "queued" | "working" | "done">>({});
+  const [message, setMessage] = useState<GroupMessage>({
+    from: "claude",
+    to: "grok",
+    text: "Splitting the pricing launch into six tasks",
+  });
+  const userToggledRef = useRef(false);
+
+  // Exact 24s live orchestrator timeline matching affectUI
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setOpen(true);
+      setStates({ grok: "done", chatgpt: "done", cursor: "working", gemini: "working" });
+      setMessage({ from: "chatgpt", to: "claude", text: "One clash: “Pro” is taken by our API plan" });
+      return;
+    }
+
+    const schedule: Array<[number, () => void]> = [
+      [1000, () => { if (!userToggledRef.current) setOpen(true); }],
+      [2000, () => {
+        setStates((s) => ({ ...s, grok: "working" }));
+        setMessage({ from: "claude", to: "grok", text: "Pull the prices of our five closest competitors" });
+      }],
+      [5200, () => {
+        setStates((s) => ({ ...s, chatgpt: "working" }));
+        setMessage({ from: "claude", to: "chatgpt", text: "Check the plan names against the brand guide" });
+      }],
+      [7500, () => {
+        setStates((s) => ({ ...s, grok: "done" }));
+        setMessage({ from: "grok", to: "claude", text: "Done – 14 prices, 3 changed this week" });
+      }],
+      [9500, () => {
+        setStates((s) => ({ ...s, cursor: "working" }));
+        setMessage({ from: "claude", to: "cursor", text: "Wire the monthly / yearly toggle on the page" });
+      }],
+      [11200, () => {
+        setStates((s) => ({ ...s, chatgpt: "done" }));
+        setMessage({ from: "chatgpt", to: "claude", text: "One clash: “Pro” is taken by our API plan" });
+      }],
+      [13000, () => {
+        setStates((s) => ({ ...s, gemini: "working" }));
+        setMessage({ from: "claude", to: "gemini", text: "Draw a chart of us against the competitors" });
+      }],
+      [14500, () => {
+        setStates((s) => ({ ...s, cursor: "done" }));
+        setMessage({ from: "cursor", to: "claude", text: "Toggle is in, all 42 tests pass" });
+      }],
+      [16200, () => {
+        setStates((s) => ({ ...s, perplexity: "working" }));
+        setMessage({ from: "claude", to: "perplexity", text: "Find a source for every price Grok pulled" });
+      }],
+      [18000, () => {
+        setStates((s) => ({ ...s, gemini: "done" }));
+        setMessage({ from: "gemini", to: "claude", text: "Chart is on the page, light and dark" });
+      }],
+      [20000, () => {
+        setStates((s) => ({ ...s, mistral: "working" }));
+        setMessage({ from: "claude", to: "mistral", text: "Translate the finished page to German" });
+      }],
+      [22000, () => {
+        setStates((s) => ({ ...s, perplexity: "done" }));
+        setMessage({ from: "perplexity", to: "claude", text: "All 14 prices have a source" });
+      }],
+      [24000, () => {
+        setStates((s) => ({ ...s, mistral: "done" }));
+        setMessage({ from: "mistral", to: "claude", text: "German page is ready for review" });
+      }],
+    ];
+
+    const timers = schedule.map(([ms, fn]) => window.setTimeout(fn, ms));
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, []);
+
+  return (
+    <m.AgentGroup
+      title="Pricing launch"
+      lead={GROUP_LEAD}
+      agents={createGroupAgents(states)}
+      message={message}
+      open={open}
+      onOpenChange={(next: boolean) => {
+        userToggledRef.current = true;
+        setOpen(next);
+      }}
+    />
+  );
 }
 
 function SlackMiniIcon() {
@@ -795,6 +995,7 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "agent-group": (m) => <AgentGroupDetail m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsDetail m={m} />,
   "agent-inbox": (m) => <AgentInboxDetail m={m} />,
   "decision-card": (m) => <DecisionCardDetail m={m} />,
