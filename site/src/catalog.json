@@ -12,6 +12,18 @@
     ]
   },
   {
+    "slug": "decision-card",
+    "title": "Decision Card",
+    "description": "An agent's question, asked right above the chat composer with numbered options, Approve / Decline, previews and a row for your own words.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "decision-inbox",
     "title": "Decision Inbox",
     "description": "Give people a clear choice when an agent needs input.",

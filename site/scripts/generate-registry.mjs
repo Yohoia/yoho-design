@@ -247,6 +247,45 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "decision-card": {
+    extraProps: [
+      {
+        name: "Decision",
+        type: "{ id, question, task?, kind?, options?, facts? }",
+        defaultValue: null,
+        description:
+          'kind: "decision" (default) | "pick" | "approval"; options: three to five { id, title, summary?, recommended?, preview?, blocks? }; facts: two or three { label, value } for an approval',
+        required: false,
+      },
+    ],
+    keyboard: [
+      { keys: ["1", "5"], join: "–", action: "Answer with that row at once; the next number goes into the field" },
+      { keys: ["Home", "End"], join: "or", action: "First or last row" },
+      { keys: ["↑", "↓"], join: "or", action: "Move between the rows (← → on tiles); ↓ from the last row goes into the field, ↑ from an empty field back" },
+      { keys: ["Enter", "Space"], join: "or", action: "Answer with the row in focus; in the field, Enter sends your own words" },
+      { keys: ["Esc"], action: "Later – folds the card to one line" },
+    ],
+    accessibility: [
+      "The card is a group labelled by the question; the rows are a listbox with one tab stop that moves with the arrows",
+      "Every row says its number key (aria-keyshortcuts); Later says Escape",
+      "Answers and Later are announced politely – what you picked and how many still wait",
+      "Focus rings show only for the keyboard (:focus-visible); the field for your own words gets no ring, only a firmer edge",
+      "After an answer the focus moves to the next decision, the pager arrows keep it while you page, Later moves it to Show and Show back to the row – it never falls back to the page, even when your array drops the decision in focus",
+      "After the last answer the card folds away and can't know your composer: move the focus there yourself in onDecide, e.g. if (open.length === 1) composerRef.current?.focus()",
+    ],
+    motion: [
+      "The next decision fades in; after the last answer the card folds away – its height to zero, then gone",
+      "Brought up with reveal, the card pulses gray once",
+      "With prefers-reduced-motion everything simply appears",
+    ],
+    responsive: [
+      "One white card with a hairline edge and a soft lift, no gray layer around it – it takes the width of your composer",
+      "Long titles and fact values wrap to a second line, then end in …; summaries and the task stay on one line – nothing leaves the card on phones",
+      "One or two tiles keep the size of three; below 420px the tiles turn into rows",
+      "On touch screens rows are 44px tall and buttons 32px to see, 40px to hit",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "chat-composer": {
     keyboard: [
       { keys: ["Enter"], action: "Send the message when the field is non-empty" },
@@ -316,9 +355,17 @@ for (const item of catalog) {
 
   if (primaryContent && primaryPath) {
     const apis = extractApis(primaryPath, primaryContent);
-    const auto = buildAutoDocs(item, primaryContent, apis);
     const curated = CURATED_DOCS[item.slug];
-    componentDocs[item.slug] = curated ? { ...auto, ...curated } : auto;
+    if (curated?.extraProps && apis.length > 0) {
+      apis[0] = { ...apis[0], props: [...apis[0].props, ...curated.extraProps] };
+    }
+    const auto = buildAutoDocs(item, primaryContent, apis);
+    if (curated) {
+      const { extraProps: _extra, ...restCurated } = curated;
+      componentDocs[item.slug] = { ...auto, ...restCurated };
+    } else {
+      componentDocs[item.slug] = auto;
+    }
   }
 }
 

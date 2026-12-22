@@ -5,6 +5,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { YohoMark } from "./brand";
+import { ChatComposer as PairedChatComposer } from "../../components/chat-composer-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -51,6 +52,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "decision-card": (m) => <DecisionCardGallery m={m} />,
   "decision-inbox": (m) => <m.DecisionInbox decisions={decisions} />,
   "thinking-loader": (m) => <Stack><m.ThinkingLoader phases={["Thinking…", "Reviewing sources…", "Preparing response…"]} loop /><m.ThinkingLoader phases={["Thinking…"]} done /></Stack>,
   "progress-tracker": (m) => <m.ProgressTracker title="Research workflow" steps={steps} />,
@@ -176,6 +178,187 @@ function ToolCallDetail({ m }: { m: DemoModule }) {
   </div>;
 }
 
+const DECISION_CARD_SEED = [
+  {
+    id: "queue",
+    task: "Ingest pipeline",
+    question: "Which queue should the ingest service use?",
+    kind: "decision" as const,
+    options: [
+      { id: "kafka", title: "Kafka", summary: "A durable log – a day of events to replay after a bad deploy", recommended: true },
+      { id: "sqs", title: "SQS", summary: "Managed, nothing to run – but no replay" },
+      { id: "postgres", title: "Postgres queue", summary: "The database you already have – won't keep up with the bursts" },
+      { id: "nats", title: "NATS JetStream", summary: "Light, with replay – a smaller community" },
+    ],
+  },
+  {
+    id: "empty-state",
+    task: "Client dashboard",
+    question: "Which empty state for the dashboard?",
+    kind: "pick" as const,
+    options: [
+      {
+        id: "illustration",
+        title: "Illustration",
+        blocks: [
+          { x: 48, y: 16, w: 24, h: 20, rx: 5, tone: "mid" as const },
+          { x: 34, y: 44, w: 52, h: 4, rx: 2, tone: "mid" as const },
+          { x: 42, y: 52, w: 36, h: 3, rx: 2, tone: "soft" as const },
+          { x: 50, y: 61, w: 20, h: 7, rx: 3, tone: "ink" as const },
+        ],
+      },
+      {
+        id: "checklist",
+        title: "Setup checklist",
+        recommended: true,
+        blocks: [
+          { x: 12, y: 12, w: 44, h: 5, rx: 2, tone: "mid" as const },
+          { x: 12, y: 22, w: 96, h: 3, rx: 1.5, tone: "soft" as const },
+          { x: 12, y: 22, w: 32, h: 3, rx: 1.5, tone: "ink" as const },
+          { x: 12, y: 34, w: 8, h: 8, rx: 4, tone: "ink" as const },
+          { x: 26, y: 36, w: 54, h: 4, rx: 2, tone: "mid" as const },
+          { x: 12, y: 48, w: 8, h: 8, rx: 4, tone: "soft" as const },
+          { x: 26, y: 50, w: 46, h: 4, rx: 2, tone: "soft" as const },
+          { x: 12, y: 62, w: 8, h: 8, rx: 4, tone: "soft" as const },
+          { x: 26, y: 64, w: 38, h: 4, rx: 2, tone: "soft" as const },
+        ],
+      },
+      {
+        id: "sample",
+        title: "Sample data",
+        blocks: [
+          { x: 14, y: 46, w: 10, h: 22, rx: 2, tone: "soft" as const },
+          { x: 30, y: 36, w: 10, h: 32, rx: 2, tone: "soft" as const },
+          { x: 46, y: 50, w: 10, h: 18, rx: 2, tone: "soft" as const },
+          { x: 62, y: 28, w: 10, h: 40, rx: 2, tone: "soft" as const },
+          { x: 78, y: 40, w: 10, h: 28, rx: 2, tone: "soft" as const },
+          { x: 94, y: 22, w: 10, h: 46, rx: 2, tone: "soft" as const },
+          { x: 34, y: 12, w: 52, h: 12, rx: 6, tone: "ink" as const },
+        ],
+      },
+    ],
+  },
+  {
+    id: "weekly-update",
+    task: "Weekly update",
+    question: "Send the weekly update to Northwind?",
+    kind: "approval" as const,
+    facts: [
+      { label: "To", value: "Dana Reyes, Northwind" },
+      { label: "Subject", value: "Week 45: ingest is live, dashboard in review" },
+      { label: "Body", value: "Ingest runs on staging and took Tuesday's spike without losing an event…" },
+    ],
+  },
+];
+
+function DecisionCardGallery({ m }: { m: DemoModule }) {
+  const [open, setOpen] = useState(DECISION_CARD_SEED);
+  return (
+    <m.DecisionCard
+      decisions={open}
+      onDecide={(id: string) => setOpen((list) => list.filter((d) => d.id !== id))}
+    />
+  );
+}
+
+function DecisionCardDetail({ m }: { m: DemoModule }) {
+  const [open, setOpen] = useState(DECISION_CARD_SEED);
+  const [status, setStatus] = useState("Three tasks wait on you – everything else keeps running.");
+  const [reveal, setReveal] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+
+  // Auto-cycle through the 3 decisions (Kafka -> Setup checklist -> Approve -> fold -> loop)
+  // just like the live showcase, stopping permanently once the user answers or folds.
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    if (open.length === 0) {
+      const resetTimer = window.setTimeout(() => {
+        setOpen(DECISION_CARD_SEED);
+        setStatus("Three tasks wait on you – everything else keeps running.");
+      }, 2600);
+      return () => window.clearTimeout(resetTimer);
+    }
+
+    const stepTimer = window.setTimeout(() => {
+      const current = open[0];
+      if (!current) return;
+      if (current.kind === "approval") {
+        setStatus("Approved – on it.");
+      } else {
+        const picked = current.options?.find((o) => o.recommended) ?? current.options?.[0];
+        setStatus(`${picked?.title ?? "Chosen"} – on it.`);
+      }
+      setOpen((list) => list.slice(1));
+    }, 3400);
+
+    return () => window.clearTimeout(stepTimer);
+  }, [autoPlay, open]);
+
+  function handleDecide(id: string, answer: { option: string } | { text: string } | "approve" | "decline") {
+    setAutoPlay(false);
+    const item = open.find((d) => d.id === id);
+    let picked = "";
+    if (answer === "approve") picked = "Approved";
+    else if (answer === "decline") picked = "Declined";
+    else if ("text" in answer) picked = `“${answer.text}”`;
+    else {
+      const opt = item?.options?.find((o) => o.id === answer.option);
+      picked = opt?.title ?? answer.option;
+    }
+    setStatus(`${picked} – on it.`);
+    setOpen((list) => list.filter((d) => d.id !== id));
+  }
+
+  return (
+    <div className="dc-demo-stack" onInputCapture={() => setAutoPlay(false)}>
+      <div className="dc-demo-status">
+        <span className="dc-demo-dotgrid" aria-hidden="true">
+          <span /><span /><span />
+          <span /><span /><span />
+          <span /><span /><span />
+        </span>
+        <span className="dc-demo-status-text">{status}</span>
+        {open.length === 0 && !autoPlay && (
+          <button
+            type="button"
+            className="dc-demo-reset"
+            onClick={() => {
+              setOpen(DECISION_CARD_SEED);
+              setStatus("Three tasks wait on you – everything else keeps running.");
+              setReveal((n) => n + 1);
+            }}
+          >
+            Replay
+          </button>
+        )}
+      </div>
+
+      <m.DecisionCard
+        decisions={open}
+        reveal={reveal}
+        onDecide={handleDecide}
+        onLater={() => {
+          setAutoPlay(false);
+          setStatus("Folded – bring it back anytime.");
+        }}
+      />
+
+      <PairedChatComposer
+        placeholder="Ask for anything..."
+        tray={false}
+        onSend={(msg: string) => {
+          setAutoPlay(false);
+          setStatus(`Prompt sent: “${msg}”`);
+        }}
+      />
+    </div>
+  );
+}
+
 function ChatComposerDetail({ m }: { m: DemoModule }) {
   const [lastEvent, setLastEvent] = useState<string>("");
   return (
@@ -197,6 +380,7 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "decision-card": (m) => <DecisionCardDetail m={m} />,
   "chat-composer": (m) => <ChatComposerDetail m={m} />,
   "button": (m) => <ButtonDetail m={m} />,
   "tool-call-card": (m) => <ToolCallDetail m={m} />,

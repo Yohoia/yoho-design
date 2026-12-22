@@ -2207,6 +2207,17 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .footer-col a:hover { color: var(--ink); }
 
 /* ---------- Native Demo Sizing ---------- */
+.detail-stage .component-demo[data-demo=decision-card] { max-width: 565px; }
+.detail-stage .component-demo[data-demo=decision-card] .ui-ccc { max-width: 100%; }
+.dc-demo-stack { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px 0; }
+.dc-demo-status { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 12px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.dc-demo-status-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-demo-dotgrid { display: grid; grid-template-columns: repeat(3, 4px); place-content: center; gap: 1.5px; width: 20px; height: 20px; border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.05); flex: none; }
+:where(.dark, [data-theme="dark"]) .dc-demo-dotgrid { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.4); }
+.dc-demo-dotgrid span { width: 4px; height: 4px; border-radius: 1px; background: #a651f0; opacity: 1; }
+.dc-demo-dotgrid span:nth-child(even) { opacity: 0.25; }
+.dc-demo-reset { border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; height: 24px; padding: 0 10px; border-radius: 999px; cursor: pointer; }
+.dc-demo-reset:hover { background: var(--surface-2); }
 .detail-stage .component-demo[data-demo=chat-composer] { max-width: 680px; }
 @media (min-width: 760px) {
   .detail-stage .component-demo[data-demo=chat-composer] .ui-ccc { zoom: 1.214; }
@@ -2225,6 +2236,7 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .detail-stage .component-demo[data-demo=button] .demo-example-section .demo-row > button { zoom: 1.15; }
 
 .card-preview .component-demo-gallery { --gallery-width: 360px; width: var(--gallery-width); max-width: none; min-width: 0; }
+.card-preview .component-demo-gallery[data-demo=decision-card] { --gallery-width: 480px; }
 .card-preview .component-demo-gallery[data-demo=chat-composer] { --gallery-width: 520px; }
 .card-preview .component-demo-gallery[data-demo=button] { --gallery-width: 480px; }
 .card-preview .component-demo-gallery[data-demo=tool-call-card] { --gallery-width: 460px; }
