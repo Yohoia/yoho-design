@@ -247,6 +247,50 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "agent-checkpoints": {
+    extraProps: [
+      {
+        name: "parent",
+        type: "string",
+        defaultValue: null,
+        description:
+          "Per checkpoint, the one it follows – a checkpoint whose parent already has a later one starts a new attempt on its own lane",
+        required: false,
+      },
+      {
+        name: "status",
+        type: '"running" | "done" | "failed" | "stopped"',
+        defaultValue: '"done"',
+        description:
+          "Per checkpoint – running shimmers, failed gets a badge, stopped means you rewound away while the agent worked toward it",
+        required: false,
+      },
+    ],
+    keyboard: [
+      { keys: ["↑", "↓"], join: "or", action: "Moves between the checkpoints" },
+      { keys: ["Home", "End"], join: "or", action: "Jumps to the first or the last checkpoint" },
+      { keys: ["Enter", "Space"], join: "or", action: "Rewinds to the focused checkpoint" },
+    ],
+    accessibility: [
+      "The checkpoints are an ordered list with one tab stop; the arrow keys move between them",
+      'Every row says its title, its attempt, its status and whether it\'s current or left behind; the current one has aria-current="step"',
+      "The Rewind button is a pointer shortcut – from the keyboard, Enter on the row does the same",
+      'The count in the bar on top is announced politely when it changes (aria-live="polite")',
+      "Status is never color alone: failed has a badge, stopped says so, the current checkpoint is announced",
+    ],
+    motion: [
+      "A new checkpoint rises in, its dot pops and the line to it draws itself down – the card grows smoothly to make room",
+      "A rewind bends a new lane out of the checkpoint you picked and draws it down to the new attempt; the attempt you left turns gray and fades back",
+      "A new checkpoint's dot gets one short glint as it arrives; while the agent works toward it, its title shimmers",
+      "With prefers-reduced-motion everything simply appears",
+    ],
+    responsive: [
+      "Every row has a fixed height, so nothing jumps when a checkpoint finishes or fails – Rewind takes the place of files and time",
+      "Past fourteen checkpoints the list scrolls inside the card and keeps the current one in view",
+      "Narrow, the task and the file counts give way first",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "agent-inbox": {
     keyboard: [
       { keys: ["Tab"], action: "Through the layout switch, the cards and the buttons inside an open card" },

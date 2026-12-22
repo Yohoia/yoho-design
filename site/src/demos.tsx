@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { YohoMark } from "./brand";
 import { ChatComposer as PairedChatComposer } from "../../components/chat-composer-clean";
 import type { AgentTask } from "../../components/agent-inbox-clean";
+import type { Checkpoint } from "../../components/agent-checkpoints-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -53,6 +54,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "agent-checkpoints": (m) => <AgentCheckpointsGallery m={m} />,
   "agent-inbox": (m) => <AgentInboxGallery m={m} />,
   "decision-card": (m) => <DecisionCardGallery m={m} />,
   "decision-inbox": (m) => <m.DecisionInbox decisions={decisions} />,
@@ -178,6 +180,201 @@ function ToolCallDetail({ m }: { m: DemoModule }) {
     </m.ToolCallGroup>
     {phase === 3 && <p className="demo-message">The project notes have been reviewed. Your research brief is ready.</p>}
   </div>;
+}
+
+function SlackMiniIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 2447.6 2452.5" fill="none">
+      <g clipRule="evenodd" fillRule="evenodd">
+        <path d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z" fill="#36C5F0" />
+        <path d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z" fill="#2EB67D" />
+        <path d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z" fill="#ECB22E" />
+        <path d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0" fill="#E01E5A" />
+      </g>
+    </svg>
+  );
+}
+
+function GitHubMiniIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
+
+function NotionMiniIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z" />
+    </svg>
+  );
+}
+
+function FigmaMiniIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 38 57" fill="none">
+      <path d="M19 28.5A9.5 9.5 0 1 1 28.5 19 9.5 9.5 0 0 1 19 28.5Z" fill="#1ABCFE" />
+      <path d="M9.5 47.5A9.5 9.5 0 0 1 19 38v9.5a9.5 9.5 0 0 1-9.5 0Z" fill="#0ACF83" />
+      <path d="M19 0v19h9.5a9.5 9.5 0 0 0 0-19H19Z" fill="#FF7262" />
+      <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" fill="#F24E1E" />
+      <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" fill="#A259FF" />
+    </svg>
+  );
+}
+
+function StripeMiniIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" rx="5" fill="#635BFF" />
+      <path
+        d="M11.6 9.3c0-.72.6-1.01 1.56-1.01 1.39 0 3.15.42 4.54 1.18V5.17C16.18 4.56 14.68 4.3 13.16 4.3c-3.71 0-6.18 1.94-6.18 5.18 0 5.05 6.95 4.24 6.95 6.42 0 .85-.74 1.13-1.78 1.13-1.54 0-3.51-.63-5.07-1.49v4.36c1.73.74 3.48 1.06 5.07 1.06 3.8 0 6.41-1.88 6.41-5.16-.02-5.45-6.96-4.48-6.96-6.5Z"
+        fill="#ffffff"
+      />
+    </svg>
+  );
+}
+
+const CHECKPOINT_TIMELINE: Checkpoint[] = [
+  { id: "brief", title: "Read the brief", icon: <SlackMiniIcon />, at: 9_000, cost: 0.02 },
+  { id: "scaffold", title: "Scaffolded the pricing page", parent: "brief", icon: <GitHubMiniIcon />, files: 4, at: 30_000, cost: 0.06 },
+  { id: "copy", title: "Wrote the plan copy", parent: "scaffold", icon: <NotionMiniIcon />, files: 1, at: 47_000, cost: 0.05 },
+  { id: "table", title: "Built the pricing table", parent: "copy", icon: <FigmaMiniIcon />, files: 3, at: 81_000, cost: 0.11 },
+  { id: "checkout", title: "Added Stripe checkout", parent: "table", icon: <StripeMiniIcon />, files: 5, at: 122_000, cost: 0.14 },
+  { id: "fail", title: "Tests failing – 4 of 12", parent: "checkout", icon: <GitHubMiniIcon />, status: "failed", at: 148_000, cost: 0.04 },
+  { id: "elements", title: "Switched to Stripe Elements", parent: "table", icon: <StripeMiniIcon />, files: 3, at: 186_000, cost: 0.12 },
+  { id: "pass", title: "Tests pass – 12 of 12", parent: "elements", icon: <GitHubMiniIcon />, at: 210_000, cost: 0.04 },
+  { id: "pr", title: "Opened the pull request", parent: "pass", icon: <GitHubMiniIcon />, files: 1, at: 221_000, cost: 0.03 },
+];
+
+function AgentCheckpointsGallery({ m }: { m: DemoModule }) {
+  const [items] = useState<Checkpoint[]>(CHECKPOINT_TIMELINE);
+  return <m.AgentCheckpoints checkpoints={items} task="Ship the pricing page" />;
+}
+
+function AgentCheckpointsDetail({ m }: { m: DemoModule }) {
+  const [items, setItems] = useState<Checkpoint[]>(() => [CHECKPOINT_TIMELINE[0]]);
+  const [head, setHead] = useState<string>(CHECKPOINT_TIMELINE[0].id);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const rewindTimersRef = useRef<number[]>([]);
+  const seqRef = useRef(0);
+
+  // Auto-play the full 9-checkpoint 2-attempt git-style run (stops permanently on user rewind)
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setItems(CHECKPOINT_TIMELINE);
+      setHead(CHECKPOINT_TIMELINE[CHECKPOINT_TIMELINE.length - 1].id);
+      return;
+    }
+
+    const scheduleMs = [0, 1000, 2600, 4000, 5600, 7000, 8200, 9800, 11000];
+    const timers: number[] = [];
+
+    for (let i = 1; i < CHECKPOINT_TIMELINE.length; i++) {
+      const idx = i;
+      timers.push(
+        window.setTimeout(() => {
+          const slice = CHECKPOINT_TIMELINE.slice(0, idx + 1).map((cp, j) =>
+            j === idx && idx === 5 ? { ...cp, status: "running" as const } : cp,
+          );
+          setItems(slice);
+          setHead(CHECKPOINT_TIMELINE[idx].id);
+        }, scheduleMs[idx]),
+      );
+    }
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay]);
+
+  useEffect(() => {
+    return () => {
+      for (const id of rewindTimersRef.current) window.clearTimeout(id);
+    };
+  }, []);
+
+  function handleRewind(target: Checkpoint) {
+    setAutoPlay(false);
+    for (const id of rewindTimersRef.current) window.clearTimeout(id);
+    rewindTimersRef.current = [];
+
+    seqRef.current += 1;
+    const tag = seqRef.current;
+    const lastAt = items.reduce((max, cp) => Math.max(max, cp.at ?? 0), 0);
+    const branchId = `branch-${tag}`;
+    const passId = `pass-${tag}`;
+    const prId = `pr-${tag}`;
+
+    const prevHeadId = head;
+    setItems((prev) => [
+      ...prev.map((cp) =>
+        cp.id === prevHeadId && cp.status !== "failed"
+          ? { ...cp, status: "stopped" as const }
+          : cp,
+      ),
+      {
+        id: branchId,
+        title: "Switched to Stripe Elements",
+        parent: target.id,
+        icon: <StripeMiniIcon />,
+        status: "running",
+        files: 3,
+        at: lastAt + 3_000,
+        cost: 0.06,
+      },
+    ]);
+    setHead(branchId);
+
+    rewindTimersRef.current.push(
+      window.setTimeout(() => {
+        setItems((prev) =>
+          prev.map((cp) => (cp.id === branchId ? { ...cp, status: "done" } : cp)),
+        );
+      }, 650),
+      window.setTimeout(() => {
+        setItems((prev) => [
+          ...prev,
+          {
+            id: passId,
+            title: "Tests pass – 12 of 12",
+            parent: branchId,
+            icon: <GitHubMiniIcon />,
+            status: "done",
+            at: lastAt + 27_000,
+            cost: 0.03,
+          },
+        ]);
+        setHead(passId);
+      }, 1500),
+      window.setTimeout(() => {
+        setItems((prev) => [
+          ...prev,
+          {
+            id: prId,
+            title: "Opened the pull request",
+            parent: passId,
+            icon: <GitHubMiniIcon />,
+            status: "done",
+            files: 1,
+            at: lastAt + 38_000,
+            cost: 0.03,
+          },
+        ]);
+        setHead(prId);
+      }, 2500),
+    );
+  }
+
+  return (
+    <m.AgentCheckpoints
+      checkpoints={items}
+      head={head}
+      task="Ship the pricing page"
+      onRewind={handleRewind}
+    />
+  );
 }
 
 function createAgentInboxSeed(): AgentTask[] {
@@ -598,6 +795,7 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "agent-checkpoints": (m) => <AgentCheckpointsDetail m={m} />,
   "agent-inbox": (m) => <AgentInboxDetail m={m} />,
   "decision-card": (m) => <DecisionCardDetail m={m} />,
   "chat-composer": (m) => <ChatComposerDetail m={m} />,

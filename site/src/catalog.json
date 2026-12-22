@@ -12,6 +12,18 @@
     ]
   },
   {
+    "slug": "agent-checkpoints",
+    "title": "Agent Checkpoints",
+    "description": "An agent's run as a line of checkpoints, like git for agents – rewind to any of them and a new attempt branches out of it, while the one it left fades back but stays.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "agent-inbox",
     "title": "Agent Inbox",
     "description": "All your background agent tasks in one calm list – live status tags, filter tabs, and rows that unfold to the last steps with Approve, Reject, Retry or Open.",
