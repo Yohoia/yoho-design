@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/r/
+public/registry.json
+public/llms.txt
+public/LICENSE.txt
+public/skills/
+.DS_Store
+*.tsbuildinfo

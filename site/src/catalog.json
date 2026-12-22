@@ -1,0 +1,880 @@
+[
+  {
+    "slug": "tool-call-card",
+    "title": "Tool Call Card",
+    "description": "Show tool calls, arguments, results and execution status.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "decision-inbox",
+    "title": "Decision Inbox",
+    "description": "Give people a clear choice when an agent needs input.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "thinking-loader",
+    "title": "Thinking Loader",
+    "description": "Show that a model is thinking or working through a task.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "progress-tracker",
+    "title": "Progress Tracker",
+    "description": "Track the steps of a task or workflow as they complete.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "smart-recommendation",
+    "title": "Smart Recommendation",
+    "description": "Present a suggested action with confidence and alternatives.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "email-draft",
+    "title": "Email Draft",
+    "description": "Review and edit an agent-generated email before sending.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "change-summary",
+    "title": "Change Summary",
+    "description": "Summarize the metrics or outcomes that changed during a run.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "tips-panel",
+    "title": "Tips Panel",
+    "description": "Help people discover actions and complete a setup.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "message-actions",
+    "title": "Message Actions",
+    "description": "Copy, regenerate, rate or navigate AI responses.",
+    "group": "chat",
+    "category": "Chat & collaboration",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "comment-thread",
+    "title": "Comment Thread",
+    "description": "Discuss changes with a threaded conversation and agent replies.",
+    "group": "chat",
+    "category": "Chat & collaboration",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "reaction-bar",
+    "title": "Reaction Bar",
+    "description": "Add quick reactions, comments and sharing actions.",
+    "group": "chat",
+    "category": "Chat & collaboration",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "rating",
+    "title": "Rating",
+    "description": "Collect star ratings or feedback on an AI answer.",
+    "group": "chat",
+    "category": "Chat & collaboration",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "avatar",
+    "title": "Avatar",
+    "description": "Represent users, agents and teams with distinct identities.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "badge",
+    "title": "Badge",
+    "description": "Communicate runtime status, counts and categories.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "button",
+    "title": "Button",
+    "description": "Trigger primary, secondary and destructive actions.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "icon-button",
+    "title": "Icon Button",
+    "description": "Offer compact, accessible icon-only actions.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "card",
+    "title": "Card",
+    "description": "Group related content, actions and metadata.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "code-block",
+    "title": "Code Block",
+    "description": "Display source code with highlighting and copy controls.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "kbd",
+    "title": "Kbd",
+    "description": "Communicate keyboard shortcuts.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "resizable",
+    "title": "Resizable",
+    "description": "Create adjustable side-by-side or stacked work areas.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "scroll-area",
+    "title": "Scroll Area",
+    "description": "Control overflow in lists and content panels.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "separator",
+    "title": "Separator",
+    "description": "Separate content and label transitions.",
+    "group": "foundations",
+    "category": "Foundations",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "checkbox",
+    "title": "Checkbox",
+    "description": "Select one or more options in a form or checklist.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "color-picker",
+    "title": "Color Picker",
+    "description": "Choose a color with presets and a visual picker.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "date-picker",
+    "title": "Date Picker",
+    "description": "Select a date from a calendar.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "form-field",
+    "title": "Form Field",
+    "description": "Connect a form control with its label, help and validation.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "number-input",
+    "title": "Number Input",
+    "description": "Input, format and adjust numeric values.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "otp-input",
+    "title": "OTP Input",
+    "description": "Enter and validate a one-time verification code.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "select",
+    "title": "Select",
+    "description": "Choose one option from a list.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "switch",
+    "title": "Switch",
+    "description": "Toggle a setting immediately.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "tag-input",
+    "title": "Tag Input",
+    "description": "Add and remove multiple values as tags.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "text-area",
+    "title": "Text Area",
+    "description": "Enter longer, multiline text.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "text-field",
+    "title": "Text Field",
+    "description": "Collect a single line of text with optional controls.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "time-picker",
+    "title": "Time Picker",
+    "description": "Choose a time of day.",
+    "group": "inputs",
+    "category": "Inputs & forms",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "breadcrumb",
+    "title": "Breadcrumb",
+    "description": "Show the current location in a hierarchy.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "context-menu",
+    "title": "Context Menu",
+    "description": "Expose contextual actions on right click or keyboard.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "dropdown-menu",
+    "title": "Dropdown Menu",
+    "description": "Present actions from a compact trigger.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "filter-menu",
+    "title": "Filter Menu",
+    "description": "Filter records using grouped options and chips.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "pagination",
+    "title": "Pagination",
+    "description": "Navigate through pages of results.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "profile-menu",
+    "title": "Profile Menu",
+    "description": "Show account information and account actions.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "segmented-control",
+    "title": "Segmented Control",
+    "description": "Switch between mutually exclusive options.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "toggle-group",
+    "title": "Toggle Group",
+    "description": "Toggle one or multiple display and formatting options.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "tree-view",
+    "title": "Tree View",
+    "description": "Browse nested files, folders or other hierarchical data.",
+    "group": "navigation",
+    "category": "Navigation",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "dialog",
+    "title": "Dialog",
+    "description": "Open a focused modal or confirmation.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "empty-state",
+    "title": "Empty State",
+    "description": "Explain an empty view and offer a next action.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "hover-card",
+    "title": "Hover Card",
+    "description": "Preview extra information on hover or focus.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "notification-stack",
+    "title": "Notification Stack",
+    "description": "Present dismissible notices in a compact stack.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "popover",
+    "title": "Popover",
+    "description": "Show settings or contextual details next to a trigger.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "skeleton",
+    "title": "Skeleton",
+    "description": "Reserve layout space while content is loading.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "spinner",
+    "title": "Spinner",
+    "description": "Indicate an operation is in progress.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "tooltip",
+    "title": "Tooltip",
+    "description": "Explain an action with a short, accessible hint.",
+    "group": "feedback",
+    "category": "Feedback & overlays",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "logo-marquee",
+    "title": "Logo Marquee",
+    "description": "Display a smoothly scrolling collection of brand marks.",
+    "group": "blocks",
+    "category": "Blocks",
+    "folder": "blocks",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "testimonial-wall",
+    "title": "Testimonial Wall",
+    "description": "Arrange scrolling columns of sample quotes.",
+    "group": "blocks",
+    "category": "Blocks",
+    "folder": "blocks",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "agent-team",
+    "title": "Agent Team",
+    "description": "Visualize a prompt branching out to a team of agents.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "cover-flow",
+    "title": "Cover Flow",
+    "description": "Browse an interactive stack of covers in perspective.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "empty-calendar",
+    "title": "Empty Calendar",
+    "description": "Illustrate an empty calendar with fanning cards.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "enrichment-orbit",
+    "title": "Enrichment Orbit",
+    "description": "Illustrate data enrichment and connected information.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "frost-cloud",
+    "title": "Frost Cloud",
+    "description": "Render a frosted cloud with an interactive gaze.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "ghosted-chat",
+    "title": "Ghosted Chat",
+    "description": "Illustrate an unanswered conversation.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "glow-cloud",
+    "title": "Glow Cloud",
+    "description": "Render a soft, illuminated cloud.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "integration-beam",
+    "title": "Integration Beam",
+    "description": "Connect a product to the tools around it.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "integration-grid",
+    "title": "Integration Grid",
+    "description": "Show a connected ecosystem of tool logos.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "layer-stack",
+    "title": "Layer Stack",
+    "description": "Visualize a product or architecture in layers.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "lead-sourcing",
+    "title": "Lead Sourcing",
+    "description": "Illustrate a workflow that gathers prospective leads.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "logo-cluster",
+    "title": "Logo Cluster",
+    "description": "Orbit integrations around the YOHO Design mark.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "model-orbit",
+    "title": "Model Orbit",
+    "description": "Present AI models around an animated orbit.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "model-wheel",
+    "title": "Model Wheel",
+    "description": "Cycle through model names and brand marks.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "region-dach",
+    "title": "Region DACH",
+    "description": "Visualize regions with a geographic illustration.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "side-folder",
+    "title": "Side Folder",
+    "description": "Reveal documents from an animated folder.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "tab-overload",
+    "title": "Tab Overload",
+    "description": "Visualize overlapping browser windows.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "team-invite",
+    "title": "Team Invite",
+    "description": "Illustrate the people invited to a workspace.",
+    "group": "illustrations",
+    "category": "Illustrations",
+    "folder": "illustrations",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "grid-background",
+    "title": "Grid Background",
+    "description": "Animate a subtle grid behind page content.",
+    "group": "motion",
+    "category": "Motion",
+    "folder": "motion",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "number-ticker",
+    "title": "Number Ticker",
+    "description": "Roll changing metrics into view digit by digit.",
+    "group": "motion",
+    "category": "Motion",
+    "folder": "motion",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "shimmer-loader",
+    "title": "Shimmer Loader",
+    "description": "Use moving light for a shared loading state.",
+    "group": "motion",
+    "category": "Motion",
+    "folder": "motion",
+    "variants": [
+      "default"
+    ]
+  },
+  {
+    "slug": "text-reveal",
+    "title": "Text Reveal",
+    "description": "Reveal text progressively by word or character.",
+    "group": "motion",
+    "category": "Motion",
+    "folder": "motion",
+    "variants": [
+      "default"
+    ]
+  }
+]

@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local environment and operating system files
+.DS_Store
+.env
+.env.local
+.env.*.local
+
+# Generated website registry and agent resources
+/site/public/r/
+/site/public/registry.json
+/site/public/llms.txt
+/site/public/LICENSE.txt
+/site/public/skills/
