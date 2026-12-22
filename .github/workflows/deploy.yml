@@ -1,0 +1,137 @@
+name: Build and Deploy Site
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-yoho-design-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build & Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Build site and registry
+        working-directory: site
+        env:
+          YOHO_SITE_URL: https://design.yohoia.cn
+        run: npm run build
+
+      - name: Package release archive
+        run: |
+          printf '%s\n' "${GITHUB_SHA}" > site/dist/REVISION
+          tar -czf yoho-design-release.tgz -C site/dist .
+
+      - name: Upload release artifact
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: yoho-design-release
+          path: yoho-design-release.tgz
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Production
+    needs: build
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: yoho-design-release
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          : "${DEPLOY_SSH_KEY:?Configure the DEPLOY_SSH_KEY repository secret}"
+          : "${DEPLOY_HOST_KEY:?Configure the DEPLOY_HOST_KEY repository secret}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Atomic release deploy
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          RELEASE_ID: ${{ github.sha }}
+        run: |
+          : "${DEPLOY_HOST:?Configure the DEPLOY_HOST repository secret}"
+          : "${DEPLOY_USER:?Configure the DEPLOY_USER repository secret}"
+          PORT="${DEPLOY_PORT:-22}"
+          SHORT_SHA="${RELEASE_ID:0:7}"
+          REL_NAME="${SHORT_SHA}-${GITHUB_RUN_ID}"
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${PORT} -o BatchMode=yes -o StrictHostKeyChecking=yes"
+
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p /var/www/yoho-design/releases /var/www/yoho-design/.incoming"
+          scp -i ~/.ssh/deploy_key -P "${PORT}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            yoho-design-release.tgz "${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/yoho-design/.incoming/${REL_NAME}.tgz"
+
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- "${REL_NAME}" <<'EOF'
+            set -euo pipefail
+            REL_NAME="$1"
+            BASE="/var/www/yoho-design"
+            TARGET="${BASE}/releases/${REL_NAME}"
+            ARCHIVE="${BASE}/.incoming/${REL_NAME}.tgz"
+
+            rm -rf "${TARGET}"
+            mkdir -p "${TARGET}"
+            tar -xzf "${ARCHIVE}" -C "${TARGET}"
+            rm -f "${ARCHIVE}"
+
+            test -f "${TARGET}/index.html"
+            test -f "${TARGET}/docs/index.html"
+            test -f "${TARGET}/docs/installation/index.html"
+            test -f "${TARGET}/r/registry.json"
+            test -f "${TARGET}/llms.txt"
+            test -f "${TARGET}/skills/yoho-design/SKILL.md"
+
+            ln -sfn "releases/${REL_NAME}" "${BASE}/current.tmp"
+            mv -Tf "${BASE}/current.tmp" "${BASE}/current"
+
+            # Keep the 5 most recent releases for quick rollback
+            cd "${BASE}/releases"
+            ls -1dt -- */ 2>/dev/null | tail -n +6 | xargs -r rm -rf --
+          EOF
+
+      - name: Verify live site
+        run: |
+          LIVE_REV=$(curl -fsS --max-time 15 https://design.yohoia.cn/REVISION | tr -d '[:space:]')
+          echo "Live revision: ${LIVE_REV}"
+          test "${LIVE_REV}" = "${GITHUB_SHA}"
+          curl -fsSI --max-time 15 https://design.yohoia.cn/ >/dev/null
+          curl -fsSI --max-time 15 https://design.yohoia.cn/docs/installation >/dev/null
+          curl -fsSI --max-time 15 https://design.yohoia.cn/r/registry.json >/dev/null
+          echo "Verified https://design.yohoia.cn is serving ${GITHUB_SHA}."
