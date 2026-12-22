@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -17,6 +17,7 @@ import { GalleryPreview, Preview } from "./preview";
 import { YohoMark } from "./brand";
 import { Home } from "./home";
 import { DocsLayout } from "./docs";
+import { SearchDialog, SearchTrigger } from "./search-dialog";
 import "./styles.css";
 
 const Icon = ({ name, size = 18 }: { name: typeof Search01Icon; size?: number }) => <HugeiconsIcon icon={name} size={size} strokeWidth={1.7} />;
@@ -32,30 +33,11 @@ function Brand() {
 }
 
 /** Single unified header across every route — no layout shift, width jump, or changing controls. */
-function Header({ dark, setTheme }: { dark: boolean; setTheme: (isDark: boolean) => void }) {
-  const navigate = useNavigate();
+function Header({ dark, setTheme, onOpenSearch }: { dark: boolean; setTheme: (isDark: boolean) => void; onOpenSearch: () => void }) {
   const location = useLocation();
-  const [query, setQuery] = useState("");
   const [menu, setMenu] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setMenu(false); }, [location.pathname]);
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        input.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  function search(event: FormEvent) {
-    event.preventDefault();
-    navigate(`/library${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`);
-    input.current?.blur();
-  }
 
   return (
     <header className="site-header">
@@ -70,17 +52,7 @@ function Header({ dark, setTheme }: { dark: boolean; setTheme: (isDark: boolean)
         </div>
 
         <div className="header-actions">
-          <form className="header-search" onSubmit={search}>
-            <Icon name={Search01Icon} size={15} />
-            <input
-              ref={input}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search components"
-              aria-label="Search components"
-            />
-            <kbd>⌘K</kbd>
-          </form>
+          <SearchTrigger onOpen={onOpenSearch} />
 
           <div className="theme-segmented" role="radiogroup" aria-label="Color theme">
             <button
@@ -225,12 +197,24 @@ function NotFound() { return <main id="main" className="not-found"><h1>Page not 
 
 function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("yoho-theme") === "dark");
+  const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.documentElement.classList.toggle("dark", dark);
     localStorage.setItem("yoho-theme", dark ? "dark" : "light");
   }, [dark]);
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+  useEffect(() => { setSearchOpen(false); }, [location.pathname]);
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
   useEffect(() => {
     const docTitles: Record<string, string> = {
@@ -250,7 +234,8 @@ function App() {
 
   return (
     <>
-      <Header dark={dark} setTheme={setDark} />
+      <Header dark={dark} setTheme={setDark} onOpenSearch={() => setSearchOpen(true)} />
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
       <Routes>
         <Route path="/" element={<Home dark={dark} toggleTheme={() => setDark((v) => !v)} />} />
         <Route path="/library" element={<Library />} />
