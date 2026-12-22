@@ -45,18 +45,18 @@ for (const folder of ["components", "blocks", "illustrations", "motion"]) {
   }
 }
 
+const origin = (process.env.YOHO_SITE_URL ?? "https://design.yohoia.cn").replace(/\/$/, "");
 const registry = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: "yoho-design",
-  homepage: process.env.YOHO_SITE_URL ?? "http://localhost:5173",
+  homepage: origin,
   items: entries,
 };
 for (const target of [join(publicDir, "registry.json"), join(registryDir, "registry.json")]) {
   await writeFile(target, JSON.stringify(registry, null, 2) + "\n");
 }
 
-const origin = (process.env.YOHO_SITE_URL ?? "http://localhost:5173").replace(/\/$/, "");
-const llms = `# YOHO Design\n\nOpen-source React UI for AI agents. ${catalog.length} component families, ${entries.length} source variants.\n\n- React 19, TypeScript and CSS included in each component.\n- MIT license. Preserve the notice included with each registry file.\n- Install an item with \`npx shadcn@latest add ${origin}/r/<name>.json\`.\n- Registry index: ${origin}/r/registry.json\n- Skill: ${origin}/skills/yoho-design/SKILL.md\n\n## Components\n\n${catalog.map(item => `- [${item.title}](${origin}/component/${item.slug}) — ${item.description} Registry variants: ${item.variants.map(variant => item.slug + (variant === "clean" ? "-clean" : "")).join(", ")}.`).join("\n")}\n`;
+const llms = `# YOHO Design\n\nOpen-source React UI for AI agents. ${catalog.length} component families, ${entries.length} source variants.\n\n- React 19, TypeScript and CSS included in each component.\n- MIT license. Preserve the notice included with each registry file.\n- Install an item with \`npx shadcn@latest add ${origin}/r/<name>.json\`.\n- Documentation: ${origin}/docs\n- Registry index: ${origin}/r/registry.json\n- Skill: ${origin}/skills/yoho-design/SKILL.md\n\n## Components\n\n${catalog.map(item => `- [${item.title}](${origin}/component/${item.slug}) — ${item.description} Registry variants: ${item.variants.map(variant => item.slug + (variant === "clean" ? "-clean" : "")).join(", ")}.`).join("\n")}\n`;
 await writeFile(join(publicDir, "llms.txt"), llms);
 await copyFile(join(library, "LICENSE"), join(publicDir, "LICENSE.txt"));
 const skillDir = join(publicDir, "skills", "yoho-design");
