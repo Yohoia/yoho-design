@@ -12,6 +12,18 @@
     ]
   },
   {
+    "slug": "agent-inbox",
+    "title": "Agent Inbox",
+    "description": "All your background agent tasks in one calm list – live status tags, filter tabs, and rows that unfold to the last steps with Approve, Reject, Retry or Open.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "decision-card",
     "title": "Decision Card",
     "description": "An agent's question, asked right above the chat composer with numbered options, Approve / Decline, previews and a row for your own words.",

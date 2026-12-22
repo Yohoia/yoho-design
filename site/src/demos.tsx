@@ -6,6 +6,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { YohoMark } from "./brand";
 import { ChatComposer as PairedChatComposer } from "../../components/chat-composer-clean";
+import type { AgentTask } from "../../components/agent-inbox-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -52,6 +53,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "agent-inbox": (m) => <AgentInboxGallery m={m} />,
   "decision-card": (m) => <DecisionCardGallery m={m} />,
   "decision-inbox": (m) => <m.DecisionInbox decisions={decisions} />,
   "thinking-loader": (m) => <Stack><m.ThinkingLoader phases={["Thinking…", "Reviewing sources…", "Preparing response…"]} loop /><m.ThinkingLoader phases={["Thinking…"]} done /></Stack>,
@@ -176,6 +178,222 @@ function ToolCallDetail({ m }: { m: DemoModule }) {
     </m.ToolCallGroup>
     {phase === 3 && <p className="demo-message">The project notes have been reviewed. Your research brief is ready.</p>}
   </div>;
+}
+
+function createAgentInboxSeed(): AgentTask[] {
+  const now = Date.now();
+  return [
+    {
+      id: "migrate",
+      title: "Migrate users table",
+      description: "Split users into accounts and profiles on Postgres 17. The dry run on staging passed.",
+      agent: "Opus 5.5",
+      status: "waiting" as const,
+      startedAt: now - (6 * 60 + 12) * 1000,
+      sources: 9,
+      tools: 14,
+      steps: [
+        { label: "Read schema and 14 migrations", time: "6m ago" },
+        { label: "Wrote migration 0042_split_users", time: "4m ago" },
+        { label: "Dry run on staging – no errors", time: "2m ago" },
+        { label: "Wants to run it on production", time: "1m ago" },
+      ],
+    },
+    {
+      id: "crm",
+      title: "Clean up CRM contacts",
+      description: "Matched 1,312 likely duplicates, then the merge hit the API rate limit.",
+      agent: "Haiku 5.5",
+      status: "failed" as const,
+      sources: 2,
+      tools: 6,
+      steps: [
+        { label: "Loaded 18,240 contacts", time: "9m ago" },
+        { label: "Matched 1,312 likely duplicates", time: "8m ago" },
+        { label: "Merge stopped – API rate limit (429)", time: "7m ago" },
+      ],
+    },
+    {
+      id: "review",
+      title: "Review PR #482",
+      description: "Billing webhooks: reading the diff and the test run, writing comments.",
+      agent: "Sonnet 5.5",
+      status: "running" as const,
+      startedAt: now - (3 * 60 + 40) * 1000,
+      sources: 12,
+      tools: 21,
+      steps: [
+        { label: "Read 12 changed files", time: "2m ago" },
+        { label: "Ran the test suite – 214 passed", time: "1m ago" },
+        { label: "Writing review comments", time: "now" },
+      ],
+    },
+    {
+      id: "notes",
+      title: "Release notes v2.4",
+      description: "Grouping 23 merged pull requests into features and fixes.",
+      agent: "Sonnet 5.5",
+      status: "running" as const,
+      startedAt: now - (1 * 60 + 18) * 1000,
+      sources: 23,
+      tools: 5,
+      steps: [
+        { label: "Collected 23 merged pull requests", time: "1m ago" },
+        { label: "Drafting the highlights", time: "now" },
+      ],
+    },
+    {
+      id: "digest",
+      title: "Weekly metrics digest",
+      description: "Pulled numbers from three dashboards and posted the summary to #metrics.",
+      agent: "Haiku 5.5",
+      status: "done" as const,
+      elapsed: "4m 12s",
+      sources: 3,
+      tools: 8,
+      steps: [
+        { label: "Pulled numbers from 3 dashboards", time: "22m ago" },
+        { label: "Posted to #metrics", time: "18m ago" },
+      ],
+    },
+  ];
+}
+
+function AgentInboxGallery({ m }: { m: DemoModule }) {
+  const [tasks] = useState(createAgentInboxSeed);
+  return <m.AgentInbox tasks={tasks} />;
+}
+
+function AgentInboxDetail({ m }: { m: DemoModule }) {
+  const [tasks, setTasks] = useState(createAgentInboxSeed);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Auto-demo matching affectUI: ~1s expand migrate -> ~3s approve in place (FLIP to Running at ~3.75s)
+  // -> ~7s finish in place (FLIP to Done at ~7.75s). Any trusted user click/key stops auto-play.
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const t1 = window.setTimeout(() => {
+      const btn = wrapRef.current?.querySelector<HTMLButtonElement>(
+        ".ui-aic__card-main, .ui-ai__card-main",
+      );
+      if (btn && btn.getAttribute("aria-expanded") !== "true") btn.click();
+    }, 1000);
+
+    const t2 = window.setTimeout(() => {
+      setTasks((list) =>
+        list.map((t) =>
+          t.id === "migrate"
+            ? {
+                ...t,
+                status: "running" as const,
+                steps: [
+                  ...(t.steps ?? []),
+                  { label: "Approved by you – running on production", time: "now" },
+                ],
+              }
+            : t,
+        ),
+      );
+    }, 3000);
+
+    const t3 = window.setTimeout(() => {
+      setTasks((list) =>
+        list.map((t) =>
+          t.id === "migrate"
+            ? {
+                ...t,
+                status: "done" as const,
+                elapsed: "6m 19s",
+                steps: [
+                  ...(t.steps ?? []),
+                  { label: "Completed on production – 0 errors", time: "now" },
+                ],
+              }
+            : t,
+        ),
+      );
+    }, 7000);
+
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [autoPlay]);
+
+  return (
+    <div
+      ref={wrapRef}
+      style={{ width: "100%" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <m.AgentInbox
+        tasks={tasks}
+        onApprove={(task: { id: string }) => {
+          setAutoPlay(false);
+          setTasks((list) =>
+            list.map((t) =>
+              t.id === task.id
+                ? {
+                    ...t,
+                    status: "running" as const,
+                    steps: [
+                      ...(t.steps ?? []),
+                      { label: "Approved by you – running on production", time: "now" },
+                    ],
+                  }
+                : t,
+            ),
+          );
+        }}
+        onReject={(task: { id: string }) => {
+          setAutoPlay(false);
+          setTasks((list) =>
+            list.map((t) =>
+              t.id === task.id
+                ? {
+                    ...t,
+                    status: "failed" as const,
+                    steps: [...(t.steps ?? []), { label: "Rejected by you", time: "now" }],
+                  }
+                : t,
+            ),
+          );
+        }}
+        onRetry={(task: { id: string }) => {
+          setAutoPlay(false);
+          setTasks((list) =>
+            list.map((t) =>
+              t.id === task.id
+                ? {
+                    ...t,
+                    status: "running" as const,
+                    startedAt: Date.now(),
+                    steps: [
+                      ...(t.steps ?? []),
+                      { label: "Retrying with a slower pace", time: "now" },
+                    ],
+                  }
+                : t,
+            ),
+          );
+        }}
+        onOpen={() => {
+          setAutoPlay(false);
+        }}
+      />
+    </div>
+  );
 }
 
 const DECISION_CARD_SEED = [
@@ -380,6 +598,7 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "agent-inbox": (m) => <AgentInboxDetail m={m} />,
   "decision-card": (m) => <DecisionCardDetail m={m} />,
   "chat-composer": (m) => <ChatComposerDetail m={m} />,
   "button": (m) => <ButtonDetail m={m} />,

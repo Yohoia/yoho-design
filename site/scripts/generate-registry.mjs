@@ -247,6 +247,31 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "agent-inbox": {
+    keyboard: [
+      { keys: ["Tab"], action: "Through the layout switch, the cards and the buttons inside an open card" },
+      { keys: ["Enter", "Space"], join: "or", action: "Opens or closes a card, presses Approve, Reject, Retry or Open" },
+      { keys: ["Esc"], action: "Closes the open card and puts focus back on it" },
+    ],
+    accessibility: [
+      'Each column is a labeled section ("Needs you", "Running", "Done"); each card\'s main trigger reports aria-expanded and aria-controls, and a closed card\'s details are inert',
+      'Board / List is a radiogroup ("Layout") with radio options reporting aria-checked',
+      "A polite live region announces how many tasks need you and how many are running",
+      "All interactive controls show crisp :focus-visible rings for keyboard navigation without outline noise on pointer clicks",
+    ],
+    motion: [
+      "Running tasks spin a small ring (900ms linear infinite) and their clock ticks every second with tabular numerals",
+      "When a status changes, the card shows its new state in place first (~750ms), then FLIP-glides over to its new column",
+      "Cards open in place (grid-template-rows 0fr → 1fr over 460ms) to reveal the last steps timeline and available action buttons",
+      "With prefers-reduced-motion: reduce, everything switches immediately without movement",
+    ],
+    responsive: [
+      "Three columns from about 620px; narrower containers (@container max-width: 620px) always switch to the list and hide the Board/List toggle – works down to 300px",
+      "Narrow Board cards (≤ 300px via @container) compact status labels cleanly while keeping live timers and activity counts legible",
+      "On touch screens (@media (pointer: coarse)), view buttons and action buttons grow taller for comfortable tap targets",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "decision-card": {
     extraProps: [
       {
