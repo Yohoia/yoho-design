@@ -58,6 +58,7 @@ export const demos: Record<string, Demo> = {
   "email-draft": (m) => <m.EmailDraft agent="Research Agent" contacts={[{ name: "Jamie Lee", email: "jamie@example.com" }]} tones={[{ id: "plain", label: "Professional", body: (c: { name: string }) => `Hi ${c.name},\n\nThe research report is ready for your review. I've attached the key findings.\n\nBest,\nYOHO Agent` }]} attachment="research-summary.pdf" />,
   "change-summary": (m) => <m.ChangeSummary title="Weekly performance" period="Last 7 days" changes={[{ label: "Completed tasks", change: "+24%", tone: "good", direction: "up" }, { label: "Average runtime", change: "−12%", tone: "good", direction: "down" }, { label: "Failed runs", change: "+2", tone: "bad", direction: "up" }]} />,
   "tips-panel": (m) => <m.TipsPanel title="Get started" tips={[{ id: "1", title: "Create an agent", description: "Set up a new workflow.", action: "Create", primary: true }, { id: "2", title: "Connect tools", description: "Give your agent the right resources.", action: "Connect" }]} />,
+  "chat-composer": (m) => <m.ChatComposer />,
   "message-actions": (m) => <Stack><p className="demo-message">I found three relevant sources and summarized the key findings for you.</p><m.MessageActions text="I found three relevant sources and summarized the key findings for you." versions={3} /></Stack>,
   "comment-thread": (m) => <CommentDemo m={m} />,
   "reaction-bar": (m) => <m.ReactionBar reactions={{ like: { count: 24 }, comment: { count: 8 }, repost: { count: 3 } }} />,
@@ -175,9 +176,28 @@ function ToolCallDetail({ m }: { m: DemoModule }) {
   </div>;
 }
 
+function ChatComposerDetail({ m }: { m: DemoModule }) {
+  const [lastEvent, setLastEvent] = useState<string>("");
+  return (
+    <div className="demo-stack" style={{ paddingTop: 180, paddingBottom: 32 }}>
+      <m.ChatComposer
+        onSend={(msg: string, details: { model: string }) =>
+          setLastEvent(`Sent with ${details.model}: “${msg.length > 52 ? `${msg.slice(0, 52)}…` : msg}”`)
+        }
+        onAttach={(item: string) => setLastEvent(`Picked “${item}” from the plus menu`)}
+        onLearnMore={() => setLastEvent("Opened approval permissions guide")}
+      />
+      <p className="demo-message" style={{ textAlign: "center", minHeight: 18 }}>
+        {lastEvent}
+      </p>
+    </div>
+  );
+}
+
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "chat-composer": (m) => <ChatComposerDetail m={m} />,
   "button": (m) => <ButtonDetail m={m} />,
   "tool-call-card": (m) => <ToolCallDetail m={m} />,
   "decision-inbox": (m) => <m.DecisionInbox decisions={decisions.map(decision => ({ ...decision, collapsed: false }))} />,

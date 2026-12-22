@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile, copyFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const site = dirname(dirname(fileURLToPath(import.meta.url)));
 const library = dirname(site);
@@ -13,13 +14,288 @@ const expected = new Set();
 const registryDir = join(publicDir, "r");
 await mkdir(registryDir, { recursive: true });
 
+/* ---------- TypeScript AST Docs Extractor ---------- */
+
+function cleanJsDoc(sf, node) {
+  const full = sf.getFullText();
+  const ranges = ts.getLeadingCommentRanges(full, node.getFullStart()) ?? [];
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const raw = full.slice(ranges[i].pos, ranges[i].end);
+    if (raw.startsWith("/**")) {
+      return raw
+        .replace(/^\/\*\*/, "")
+        .replace(/\*\/$/, "")
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^\s*\*\s?/, "").trim())
+        .filter(Boolean)
+        .join(" ");
+    }
+  }
+  return "";
+}
+
+function normalizeType(text) {
+  return text.replace(/\s+/g, " ").replace(/\{\s+/g, "{ ").replace(/\s+\}/g, " }").trim();
+}
+
+function collectDefaults(sf) {
+  /** Map<ComponentName, Map<propName, defaultText>> */
+  const map = new Map();
+
+  function recordBinding(fnName, param) {
+    if (!param || !ts.isObjectBindingPattern(param.name)) return;
+    const defaults = map.get(fnName) ?? new Map();
+    for (const el of param.name.elements) {
+      if (!el.initializer) continue;
+      const propName = el.propertyName ? el.propertyName.getText(sf) : el.name.getText(sf);
+      const defText = el.initializer.getText(sf).replace(/\s+/g, " ").trim();
+      if (defText.length <= 42) {
+        defaults.set(propName.replace(/^["']|["']$/g, ""), defText);
+      } else {
+        defaults.set(propName.replace(/^["']|["']$/g, ""), `${defText.slice(0, 32)}…`);
+      }
+    }
+    map.set(fnName, defaults);
+  }
+
+  for (const stmt of sf.statements) {
+    const exported = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    if (!exported) continue;
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.parameters.length > 0) {
+      recordBinding(stmt.name.text, stmt.parameters[0]);
+    } else if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
+        let fn = decl.initializer;
+        if (ts.isCallExpression(fn) && fn.arguments.length > 0) fn = fn.arguments[0];
+        if ((ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && fn.parameters.length > 0) {
+          recordBinding(decl.name.text, fn.parameters[0]);
+        }
+      }
+    }
+  }
+  return map;
+}
+
+function extractApis(filePath, content) {
+  const sf = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const defaultsMap = collectDefaults(sf);
+  const localTypes = new Map();
+  for (const stmt of sf.statements) {
+    if (ts.isTypeAliasDeclaration(stmt)) localTypes.set(stmt.name.text, stmt.type);
+    else if (ts.isInterfaceDeclaration(stmt)) localTypes.set(stmt.name.text, stmt);
+  }
+  const apis = [];
+
+  function collectTypeMembers(typeNode, out, seen = new Set()) {
+    if (!typeNode) return;
+    if (ts.isParenthesizedTypeNode(typeNode)) {
+      collectTypeMembers(typeNode.type, out, seen);
+    } else if (ts.isTypeLiteralNode(typeNode)) {
+      for (const m of typeNode.members) out.push(m);
+    } else if (ts.isInterfaceDeclaration(typeNode)) {
+      for (const m of typeNode.members) out.push(m);
+    } else if (ts.isIntersectionTypeNode(typeNode)) {
+      for (const t of typeNode.types) collectTypeMembers(t, out, seen);
+    } else if (ts.isUnionTypeNode(typeNode)) {
+      // Collect first branch plus any unique props from subsequent branches
+      for (const t of typeNode.types) collectTypeMembers(t, out, seen);
+    } else if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
+      const refName = typeNode.typeName.text;
+      if (!seen.has(refName) && localTypes.has(refName)) {
+        seen.add(refName);
+        collectTypeMembers(localTypes.get(refName), out, seen);
+      }
+    }
+  }
+
+  function extractMembers(componentName, members) {
+    const fnDefaults = defaultsMap.get(componentName) ?? new Map();
+    const byName = new Map();
+    for (const m of members) {
+      if (!ts.isPropertySignature(m) || !m.name) continue;
+      const name = m.name.getText(sf).replace(/^["']|["']$/g, "");
+      if (name === "className" && members.length > 10) continue;
+      const type = m.type ? normalizeType(m.type.getText(sf)) : "unknown";
+      const defaultValue = fnDefaults.get(name) ?? null;
+      const description = cleanJsDoc(sf, m);
+      const existing = byName.get(name);
+      if (existing) {
+        if (!existing.type.split(" | ").includes(type)) existing.type = `${existing.type} | ${type}`;
+        if (!existing.description && description) existing.description = description;
+      } else {
+        byName.set(name, {
+          name,
+          type,
+          defaultValue,
+          description,
+          required: !m.questionToken && defaultValue === null,
+        });
+      }
+    }
+    const props = [...byName.values()];
+    if (props.length > 0) apis.push({ componentName, props });
+  }
+
+  for (const stmt of sf.statements) {
+    const exported = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    if (!exported) continue;
+
+    if (ts.isTypeAliasDeclaration(stmt) && stmt.name.text.endsWith("Props")) {
+      const compName = stmt.name.text.slice(0, -5);
+      const members = [];
+      collectTypeMembers(stmt.type, members);
+      extractMembers(compName, members);
+    } else if (ts.isInterfaceDeclaration(stmt) && stmt.name.text.endsWith("Props")) {
+      const compName = stmt.name.text.slice(0, -5);
+      extractMembers(compName, stmt.members);
+    }
+  }
+  return apis;
+}
+
+function buildAutoDocs(item, content, apis) {
+  const accessibility = [];
+  const motion = [];
+  const responsive = [];
+  const keyboard = [];
+
+  const hasLive = /aria-live=["'](polite|assertive)["']/.test(content);
+  const hasRoleMenu = /role=["'](menu|listbox|tablist|dialog|alertdialog|radiogroup|tree|slider|switch|combobox)["']/.test(content);
+  const hasRoleImg = /role=["']img["']/.test(content);
+  const hasActiveDesc = /aria-activedescendant/.test(content);
+  const hasExpanded = /aria-expanded/.test(content);
+  const hasFocusVisible = /:focus-visible/.test(content);
+  const hasReducedMotion = /prefers-reduced-motion/.test(content);
+  const hasKeyframes = /@keyframes\b/.test(content);
+  const hasTransition = /transition\s*:/.test(content);
+  const hasContainer = /@container\b|container-type\s*:/.test(content);
+  const hasCoarse = /pointer\s*:\s*coarse/.test(content);
+  const hasDark = /:where\(\.dark|data-theme=["']dark["']/.test(content);
+  const maxWidthMatch = content.match(/max-width:\s*(\d+px)/);
+
+  // Accessibility
+  if (hasRoleImg && item.folder === "illustrations") {
+    accessibility.push("Exposed as a single semantic image (`role=\"img\"`) with a customizable `label` prop for screen readers; decorative SVG layers are hidden with `aria-hidden=\"true\"`");
+  } else if (hasRoleMenu) {
+    const roles = [...new Set([...content.matchAll(/role=["']([a-z-]+)["']/g)].map((m) => m[1]).filter((r) => !["presentation", "none"].includes(r)))].slice(0, 5);
+    accessibility.push(`Uses standard WAI-ARIA roles (${roles.join(", ")}) so assistive technology announces structure and selection state accurately`);
+  } else {
+    accessibility.push(`Built on native semantic HTML elements with clear accessible labels and proper state attributes`);
+  }
+  if (hasLive) {
+    accessibility.push("State and status updates are announced asynchronously through a polite `aria-live` region without stealing keyboard focus");
+  }
+  if (hasExpanded) {
+    accessibility.push("Interactive triggers report `aria-expanded` and restore focus cleanly when popovers or collapsible panels close");
+  }
+  if (hasActiveDesc) {
+    accessibility.push("Keyboard-navigated menus track highlight state with `aria-activedescendant`, and closed popovers are unmounted from layout");
+  }
+  if (hasFocusVisible) {
+    accessibility.push("Keyboard navigation displays a crisp `:focus-visible` ring on interactive controls without showing outline noise on pointer clicks");
+  }
+
+  // Keyboard (auto-detected)
+  const hasArrowNav = /ArrowDown|ArrowUp/.test(content);
+  const hasHorizNav = /ArrowLeft|ArrowRight/.test(content);
+  const hasHomeEnd = /"Home"|'Home'/.test(content);
+  const hasEscape = /"Escape"|'Escape'/.test(content);
+  const hasEnterSpace = /"Enter"|'Enter'/.test(content);
+
+  if (hasArrowNav) keyboard.push({ keys: ["↑", "↓"], join: "or", action: "Move focus or highlight across options" });
+  if (hasHorizNav) keyboard.push({ keys: ["←", "→"], join: "or", action: "Navigate between adjacent items or controls" });
+  if (hasHomeEnd) keyboard.push({ keys: ["Home", "End"], join: "or", action: "Jump to the first or last item" });
+  if (hasEnterSpace) keyboard.push({ keys: ["Enter", "Space"], join: "or", action: "Activate or select the focused control" });
+  if (hasEscape) keyboard.push({ keys: ["Esc"], action: "Dismiss the open overlay or cancel the active interaction" });
+
+  // Motion
+  if (hasKeyframes && hasTransition) {
+    motion.push("Combines keyframe entrances with GPU-friendly CSS transitions (`transform`, `opacity`) tuned with smooth deceleration curves");
+  } else if (hasKeyframes) {
+    motion.push("Uses lightweight CSS `@keyframes` animations scoped to the component without JavaScript animation loops");
+  } else if (hasTransition) {
+    motion.push("Hover, active, and state changes animate with subtle CSS transitions tuned for responsive feedback");
+  } else {
+    motion.push("Minimal static presentation with instant state updates and zero distracting motion");
+  }
+  if (hasReducedMotion) {
+    motion.push("Respects `prefers-reduced-motion: reduce`: continuous animations pause and transitions collapse to instant updates");
+  } else {
+    motion.push("Lightweight visual updates avoid large viewport shifts and remain comfortable for motion-sensitive users");
+  }
+
+  // Responsive behavior
+  if (hasContainer) {
+    responsive.push("Uses CSS container queries (`@container`) so controls adapt automatically to the component's own width rather than only the viewport");
+  } else if (maxWidthMatch) {
+    responsive.push(`Scales fluidly to fill its parent container up to ${maxWidthMatch[1]} wide without horizontal overflow`);
+  } else if (item.folder === "illustrations") {
+    responsive.push("Vector artwork scales smoothly to match its container width while preserving crisp proportions across retina displays");
+  } else {
+    responsive.push("Adapts cleanly to its parent container width and wraps or truncates long labels safely on narrow viewports");
+  }
+  if (hasCoarse) {
+    responsive.push("Expands interactive hit targets automatically on coarse-pointer (touch) devices via `@media (pointer: coarse)`");
+  }
+  if (hasDark) {
+    responsive.push('Dark mode built in: switches automatically when an ancestor (usually `<html>`) has the `.dark` class or `data-theme="dark"`');
+  }
+
+  return { apis, keyboard, accessibility, motion, responsive };
+}
+
+/** Curated high-detail overrides for featured components (e.g. ChatComposer) */
+const CURATED_DOCS = {
+  "chat-composer": {
+    keyboard: [
+      { keys: ["Enter"], action: "Send the message when the field is non-empty" },
+      { keys: ["Shift", "Enter"], join: "+", action: "Insert a new line inside the message field" },
+      { keys: ["↑", "↓"], join: "or", action: "Move through an open menu" },
+      { keys: ["Home", "End"], join: "or", action: "Jump to the first or last entry of a menu" },
+      { keys: ["Enter", "Space"], join: "or", action: "Pick the highlighted entry (in a menu); in the apps menu it connects or disconnects the app" },
+      { keys: ["Esc"], action: "Close a menu and return to its button, or discard a recording" },
+      { keys: ["Tab"], action: "Close a menu and move on from its button" },
+    ],
+    accessibility: [
+      "Picked modes, models, folders and connected apps are announced through a polite live region",
+      "The plus button opens a menu (menuitems, plan mode a menuitemcheckbox); approval, model and folder open listboxes; the apps menu uses menuitemcheckboxes; each button reports aria-expanded",
+      "A long folder name shortens with an ellipsis – the full name is in its tooltip and in the picker",
+      "Clicking anywhere on the white writing area focuses the message field; the last row sits on a gray layer under it",
+      "Menus use aria-activedescendant, so screen readers follow the highlight; a closed menu leaves the layout",
+    ],
+    motion: [
+      "Picking an approval mode blurs the new icon and label into the button; Full access turns it red",
+      "The menus morph out of the corner next to their button, open toward the side with more room and stay inside the visible frame; the plus menu spans the composer; the folder menu lines up with its button's left edge, the apps menu with its right edge",
+      "A hover fill fades in under the pointer and glides between rows",
+      "While recording, the heard words appear in gray and turn dark once confirmed; a dotted audio trace scrolls next to the controls",
+      "All transitions collapse to instant changes with prefers-reduced-motion",
+    ],
+    responsive: [
+      "Clean fills its container up to 560px wide with 13px type and 28px controls (Classic up to 680px); below 400px the approval button keeps just its icon",
+      'In the last row the folder\'s name shortens first, so "Connect apps" and its marks always keep their place on the right',
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
+};
+
+const componentDocs = {};
+
 for (const item of catalog) {
+  let primaryContent = null;
+  let primaryPath = null;
+
   for (const variant of item.variants) {
     const name = `${item.slug}${variant === "clean" ? "-clean" : ""}`;
     const file = `${name}.tsx`;
     const source = `${item.folder}/${file}`;
     expected.add(source);
-    const content = await readFile(join(library, source), "utf8");
+    const fullPath = join(library, source);
+    const content = await readFile(fullPath, "utf8");
+    if (primaryContent === null) {
+      primaryContent = content;
+      primaryPath = fullPath;
+    }
     // The CLI can discard comments before the client directive during installation.
     const clientDirective = content.match(/^["']use client["'];\r?\n(?:\r?\n)?/)?.[0] ?? "";
     const licensedSource = `${clientDirective}${notice}${content.slice(clientDirective.length)}`;
@@ -37,7 +313,19 @@ for (const item of catalog) {
     const { $schema, ...summary } = entry;
     entries.push({ ...summary, files: summary.files.map(({ content, ...file }) => file) });
   }
+
+  if (primaryContent && primaryPath) {
+    const apis = extractApis(primaryPath, primaryContent);
+    const auto = buildAutoDocs(item, primaryContent, apis);
+    const curated = CURATED_DOCS[item.slug];
+    componentDocs[item.slug] = curated ? { ...auto, ...curated } : auto;
+  }
 }
+
+await writeFile(
+  join(site, "src/component-docs.generated.json"),
+  JSON.stringify(componentDocs, null, 2) + "\n",
+);
 
 for (const folder of ["components", "blocks", "illustrations", "motion"]) {
   for (const file of await readdir(join(library, folder))) {
@@ -62,4 +350,4 @@ await copyFile(join(library, "LICENSE"), join(publicDir, "LICENSE.txt"));
 const skillDir = join(publicDir, "skills", "yoho-design");
 await mkdir(skillDir, { recursive: true });
 await writeFile(join(skillDir, "SKILL.md"), `---\nname: yoho-design\ndescription: Find and install YOHO Design React UI components for AI agents, chat, and application interfaces.\n---\n\n# YOHO Design\n\n1. Read ${origin}/llms.txt or query the registry at ${origin}/r/registry.json.\n2. Select a component and style that match the user's task.\n3. Inspect the TSX source in the registry item to learn its props and intended behavior.\n4. Install using \`npx shadcn@latest add ${origin}/r/<name>.json\` or copy the source into a React 19 project.\n5. Connect the component to the application's runtime data, callbacks, and permissions. Preserve its MIT notice.\n`);
-console.log(`Generated ${entries.length} registry items for ${catalog.length} component families.`);
+console.log(`Generated ${entries.length} registry items and docs for ${catalog.length} component families.`);

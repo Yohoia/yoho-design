@@ -6,7 +6,7 @@ import {
   ArrowRight01Icon, ArrowUpRight01Icon, Search01Icon, Moon02Icon, Sun03Icon,
   Menu01Icon, Cancel01Icon, Copy01Icon, Tick01Icon, Download01Icon,
   GridViewIcon, SparklesIcon, Message01Icon, Layers01Icon, TextAlignLeftIcon, Compass01Icon,
-  Notification01Icon, PackageIcon, Image01Icon, WorkflowSquare01Icon, CodeIcon, RefreshIcon,
+  Notification01Icon, PackageIcon, Image01Icon, WorkflowSquare01Icon, CodeIcon,
 } from "@hugeicons/core-free-icons";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -18,6 +18,8 @@ import { YohoMark } from "./brand";
 import { Home } from "./home";
 import { DocsLayout } from "./docs";
 import { SearchDialog, SearchTrigger } from "./search-dialog";
+import { PreviewToolbar } from "./preview-toolbar";
+import { ComponentDocs } from "./component-docs";
 import "./styles.css";
 
 const Icon = ({ name, size = 18 }: { name: typeof Search01Icon; size?: number }) => <HugeiconsIcon icon={name} size={size} strokeWidth={1.7} />;
@@ -177,7 +179,6 @@ function ComponentDetail({ item }: { item: CatalogItem }) {
   const requested = search.get("style") as Variant | null;
   const variant = requested && item.variants.includes(requested) ? requested : item.variants[0];
   const [tab, setTab] = useState<"preview" | "source">("preview");
-  const [reset, setReset] = useState(0);
   const [source, setSource] = useState("");
   const [sourceError, setSourceError] = useState(false);
   const name = fileName(item, variant);
@@ -190,7 +191,35 @@ function ComponentDetail({ item }: { item: CatalogItem }) {
   }, [name]);
   function download() { const url = URL.createObjectURL(new Blob([source], { type: "text/plain" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${name}.tsx`; anchor.click(); URL.revokeObjectURL(url); }
   const related = catalog.filter(other => other.group === item.group && other.slug !== item.slug).slice(0, 3);
-  return <main id="main" className="library-layout"><Sidebar active={item.group} /><div className="library-main detail-main"><div className="breadcrumb-line"><Link to="/library">Library</Link><span>/</span><Link to={`/library/${item.group}`}>{item.category}</Link><span>/</span><span>{item.title}</span></div><div className="detail-heading"><div><h1>{item.title}</h1><p>{item.description}</p></div><span className="license-chip"><span className="live-dot" /> Open source</span></div><div className="detail-preview"><div className="detail-preview-toolbar"><div className="detail-tabs" role="tablist" aria-label="Component view"><button role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")} className={tab === "preview" ? "selected" : ""}>Preview</button><button role="tab" aria-selected={tab === "source"} onClick={() => setTab("source")} className={tab === "source" ? "selected" : ""}>Source code</button></div><div className="detail-controls"><VariantControl variant={variant} variants={item.variants} onChange={value => setSearch({ style: value }, { replace: true })} />{tab === "preview" ? <button className="icon-control" title="Reset preview" aria-label="Reset preview" onClick={() => setReset(n => n + 1)}><Icon name={RefreshIcon} size={18} /></button> : source && <CopyButton text={source} label="Copy source" />}</div></div>{tab === "preview" ? <div className="detail-stage" role="tabpanel"><Preview key={`${name}-${reset}`} item={item} variant={variant} /></div> : <div className="source-pane" role="tabpanel">{sourceError ? <p>Source could not be loaded.</p> : source ? <pre><code>{source}</code></pre> : <p>Loading source…</p>}</div>}<div className="detail-preview-footer"><span><Icon name={CodeIcon} size={15} /> {name}.tsx</span>{source && <button onClick={download} className="text-link"><Icon name={Download01Icon} size={16} /> Download TSX</button>}</div></div><section className="detail-section"><h2>Installation</h2><p>Run this command in your React project with shadcn initialized.</p><div className="command-box"><code>{command}</code><CopyButton text={command} label="Copy" /></div><p className="detail-note">This component is self-contained and includes its styles. You can also download the source file and import it directly.</p></section><section className="detail-section"><h2>Usage</h2><p>Import the component from the path created by your shadcn configuration.</p><div className="command-box"><code>{`import { ${item.slug === "otp-input" ? "OtpInput" : item.slug === "resizable" ? "ResizablePanelGroup" : item.slug === "region-dach" ? "RegionDach" : item.slug === "shimmer-loader" ? "ShimmerText" : item.title.replaceAll(" ", "")} } from "@/components/ui/${name}";`}</code></div><p className="detail-note">Review the exported props in the source tab to connect the component to your application data.</p></section>{related.length > 0 && <section className="detail-section"><div className="section-head"><h2>Related components</h2><Link className="text-link" to={`/library/${item.group}`}>View category <Icon name={ArrowRight01Icon} size={16} /></Link></div><div className="related-links">{related.map(other => <Link to={`/component/${other.slug}`} key={other.slug}><strong>{other.title}</strong><span>{other.description}</span><Icon name={ArrowRight01Icon} size={17} /></Link>)}</div></section>}</div></main>;
+  return (
+    <main id="main" className="library-layout">
+      <Sidebar active={item.group} />
+      <div className="library-main detail-main">
+        <div className="breadcrumb-line"><Link to="/library">Library</Link><span>/</span><Link to={`/library/${item.group}`}>{item.category}</Link><span>/</span><span>{item.title}</span></div>
+        <div className="detail-heading"><div><h1>{item.title}</h1><p>{item.description}</p></div><span className="license-chip"><span className="live-dot" /> Open source</span></div>
+        <PreviewToolbar
+          item={item}
+          variant={variant}
+          onVariantChange={value => setSearch({ style: value }, { replace: true })}
+          tab={tab}
+          onTabChange={setTab}
+          source={source}
+        />
+        <div className="detail-preview">
+          {tab === "preview" ? (
+            <div className="detail-stage" role="tabpanel"><Preview key={name} item={item} variant={variant} /></div>
+          ) : (
+            <div className="source-pane" role="tabpanel">{sourceError ? <p>Source could not be loaded.</p> : source ? <pre><code>{source}</code></pre> : <p>Loading source…</p>}</div>
+          )}
+          <div className="detail-preview-footer"><span><Icon name={CodeIcon} size={15} /> {name}.tsx</span>{source && <button onClick={download} className="text-link"><Icon name={Download01Icon} size={16} /> Download TSX</button>}</div>
+        </div>
+        <section className="detail-section"><h2>Installation</h2><p>Run this command in your React project with shadcn initialized.</p><div className="command-box"><code>{command}</code><CopyButton text={command} label="Copy" /></div><p className="detail-note">This component is self-contained and includes its styles. You can also download the source file and import it directly.</p></section>
+        <section className="detail-section"><h2>Usage</h2><p>Import the component from the path created by your shadcn configuration.</p><div className="command-box"><code>{`import { ${item.slug === "otp-input" ? "OtpInput" : item.slug === "resizable" ? "ResizablePanelGroup" : item.slug === "region-dach" ? "RegionDach" : item.slug === "shimmer-loader" ? "ShimmerText" : item.title.replaceAll(" ", "")} } from "@/components/ui/${name}";`}</code></div><p className="detail-note">Review the exported props below to connect the component to your application data.</p></section>
+        <ComponentDocs slug={item.slug} />
+        {related.length > 0 && <section className="detail-section"><div className="section-head"><h2>Related components</h2><Link className="text-link" to={`/library/${item.group}`}>View category <Icon name={ArrowRight01Icon} size={16} /></Link></div><div className="related-links">{related.map(other => <Link to={`/component/${other.slug}`} key={other.slug}><strong>{other.title}</strong><span>{other.description}</span><Icon name={ArrowRight01Icon} size={17} /></Link>)}</div></section>}
+      </div>
+    </main>
+  );
 }
 
 function NotFound() { return <main id="main" className="not-found"><h1>Page not found</h1><p>Browse the component library to find what you need.</p><Link to="/library" className="primary-button">Open library <Icon name={ArrowRight01Icon} /></Link></main>; }

@@ -96,6 +96,18 @@
     ]
   },
   {
+    "slug": "chat-composer",
+    "title": "Chat Composer",
+    "description": "Prompt composer with model picker, voice input, app connections and approval request.",
+    "group": "chat",
+    "category": "Chat & collaboration",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "message-actions",
     "title": "Message Actions",
     "description": "Copy, regenerate, rate or navigate AI responses.",
