@@ -19,6 +19,7 @@ import type { CrewAction, CrewAgent, CrewHandoff, CrewProject, CrewStatus } from
 import type { ApprovalCardHandle } from "../../components/approval-card-clean";
 import type { ApprovalGate, GateDecision } from "../../components/approval-gates-clean";
 import type { ContextApp, ContextEntry } from "../../components/context-compaction-clean";
+import type { SetupGroup } from "../../components/setup-guide-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -64,6 +65,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 }
 
 export const demos: Record<string, Demo> = {
+  "setup-guide": (m) => <SetupGuideGallery m={m} />,
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
   "context-compaction": (m) => <ContextCompactionGallery m={m} />,
   "approval-gates": (m) => <ApprovalGatesGallery m={m} />,
@@ -3921,9 +3923,57 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
   );
 }
 
+const SETUP_GUIDE_GROUPS: SetupGroup[] = [
+  {
+    id: "workspace",
+    title: "Set up your workspace",
+    tasks: [
+      { id: "workspace-name", label: "Choose a workspace name" },
+      { id: "workspace-invite", label: "Invite your teammates to collaborate" },
+      { id: "workspace-calendar", label: "Connect your calendar" },
+    ],
+  },
+  {
+    id: "billing",
+    title: "Set up billing",
+    tasks: [
+      { id: "billing-payment", label: "Add a payment method" },
+      { id: "billing-plan", label: "Choose a plan" },
+    ],
+  },
+  {
+    id: "verify",
+    title: "Verify your account",
+    tasks: [
+      { id: "verify-email", label: "Confirm your email address", done: true },
+    ],
+  },
+];
+
+function SetupGuideGallery({ m }: { m: DemoModule }) {
+  return (
+    <m.SetupGuide
+      groups={SETUP_GUIDE_GROUPS}
+      onEdit={() => {}}
+      onClose={() => {}}
+    />
+  );
+}
+
+function SetupGuideDetail({ m }: { m: DemoModule }) {
+  return (
+    <m.SetupGuide
+      groups={SETUP_GUIDE_GROUPS}
+      onEdit={() => {}}
+      onClose={() => {}}
+    />
+  );
+}
+
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "setup-guide": (m) => <SetupGuideDetail m={m} />,
   "context-compaction": (m) => <ContextCompactionDetail m={m} />,
   "approval-gates": (m) => <ApprovalGatesDetail m={m} />,
   "approval-card": (m) => <ApprovalCardDetail m={m} />,

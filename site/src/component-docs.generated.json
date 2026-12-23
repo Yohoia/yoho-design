@@ -7016,6 +7016,85 @@
       "Dark mode built in: switches automatically when an ancestor (usually `<html>`) has the `.dark` class or `data-theme=\"dark\"`"
     ]
   },
+  "setup-guide": {
+    "apis": [
+      {
+        "componentName": "SetupGuide",
+        "props": [
+          {
+            "name": "groups",
+            "type": "SetupGroup[]",
+            "defaultValue": null,
+            "required": true,
+            "description": "Groups with an id, a title and tasks; each task has an id, a label and an optional done flag"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "defaultValue": "\"Setup guide\"",
+            "required": false,
+            "description": "Heading above the bar"
+          },
+          {
+            "name": "onEdit",
+            "type": "() => void",
+            "defaultValue": null,
+            "required": false,
+            "description": "Shows an Edit link in the header"
+          },
+          {
+            "name": "onClose",
+            "type": "() => void",
+            "defaultValue": null,
+            "required": false,
+            "description": "Shows a close button in the header"
+          },
+          {
+            "name": "onChange",
+            "type": "(done: string[]) => void",
+            "defaultValue": null,
+            "required": false,
+            "description": "Called with the ids of all finished tasks"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "defaultValue": null,
+            "required": false,
+            "description": "Extra class on the panel"
+          }
+        ]
+      }
+    ],
+    "keyboard": [
+      {
+        "keys": [
+          "Tab"
+        ],
+        "action": "Move between groups, tasks and header buttons"
+      },
+      {
+        "keys": [
+          "Enter",
+          "Space"
+        ],
+        "join": "or",
+        "action": "Open or close a group, tick or untick a task"
+      }
+    ],
+    "accessibility": [
+      "Group headers are buttons with aria-expanded, the closed panels are inert",
+      "Tasks that are not unlocked yet are disabled; finished ones are pressed toggle buttons",
+      "The bar is a progressbar with its percentage as value"
+    ],
+    "motion": [
+      "Groups unfold smoothly; a finished group is struck through, folds away and opens the next one",
+      "Reduced motion turns the transitions off"
+    ],
+    "responsive": [
+      "Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme=\"dark\""
+    ]
+  },
   "dialog": {
     "apis": [
       {
