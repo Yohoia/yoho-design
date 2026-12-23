@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   Add01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Copy01Icon, Folder01Icon,
   Search01Icon, SparklesIcon, Settings01Icon, File01Icon, Globe02Icon,
@@ -12,6 +12,9 @@ import type { GroupAgent, GroupMessage } from "../../components/agent-group-clea
 import type { IslandStatus, IslandStep } from "../../components/agent-island-clean";
 import type { PlanStatus, PlanStep } from "../../components/agent-plan-clean";
 import type { SteerNote, SteerRunStatus, SteerStep } from "../../components/agent-steering-clean";
+import type { AnswerSource } from "../../components/ai-answer-clean";
+import type { UseControl, UseCursor, UseStatus, UseStep } from "../../components/computer-use-clean";
+import type { InlineDiffHandle } from "../../components/inline-diff-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -58,6 +61,8 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "inline-diff": (m) => <InlineDiffGallery m={m} />,
+  "computer-use": (m) => <ComputerUseGallery m={m} />,
   "agent-steering": (m) => <AgentSteeringGallery m={m} />,
   "agent-plan": (m) => <AgentPlanGallery m={m} />,
   "agent-island": (m) => <AgentIslandGallery m={m} />,
@@ -72,6 +77,7 @@ export const demos: Record<string, Demo> = {
   "email-draft": (m) => <m.EmailDraft agent="Research Agent" contacts={[{ name: "Jamie Lee", email: "jamie@example.com" }]} tones={[{ id: "plain", label: "Professional", body: (c: { name: string }) => `Hi ${c.name},\n\nThe research report is ready for your review. I've attached the key findings.\n\nBest,\nYOHO Agent` }]} attachment="research-summary.pdf" />,
   "change-summary": (m) => <m.ChangeSummary title="Weekly performance" period="Last 7 days" changes={[{ label: "Completed tasks", change: "+24%", tone: "good", direction: "up" }, { label: "Average runtime", change: "−12%", tone: "good", direction: "down" }, { label: "Failed runs", change: "+2", tone: "bad", direction: "up" }]} />,
   "tips-panel": (m) => <m.TipsPanel title="Get started" tips={[{ id: "1", title: "Create an agent", description: "Set up a new workflow.", action: "Create", primary: true }, { id: "2", title: "Connect tools", description: "Give your agent the right resources.", action: "Connect" }]} />,
+  "ai-answer": (m) => <AIAnswerGallery m={m} />,
   "chat-composer": (m) => <m.ChatComposer />,
   "message-actions": (m) => <Stack><p className="demo-message">I found three relevant sources and summarized the key findings for you.</p><m.MessageActions text="I found three relevant sources and summarized the key findings for you." versions={3} /></Stack>,
   "comment-thread": (m) => <CommentDemo m={m} />,
@@ -280,6 +286,852 @@ function createGroupAgents(states: Record<string, "queued" | "working" | "done">
   ];
 }
 
+const INLINE_DIFF_ORIGINAL =
+  "Hi everyone, we are very excited to announce that the new dashboard is now available for all users. It loads a lot faster than before, and you can now export any report to CSV with just a single click. Let us know what you think!";
+
+const INLINE_DIFF_SUGGESTED =
+  "Hi everyone, the new dashboard is now live for all users. It loads twice as fast, and you can now export any report to CSV in one click. Let us know what you think!";
+
+function InlineDiffGallery({ m }: { m: DemoModule }) {
+  return (
+    <m.InlineDiff
+      label="Suggested by AI · Make it shorter"
+      original={INLINE_DIFF_ORIGINAL}
+      suggested={INLINE_DIFF_SUGGESTED}
+    />
+  );
+}
+
+function InlineDiffDetail({ m }: { m: DemoModule }) {
+  const diffRef = useRef<InlineDiffHandle>(null);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    at(820, () => diffRef.current?.highlight(0));
+    at(2050, () => diffRef.current?.accept(0));
+    at(2520, () => diffRef.current?.highlight(1));
+    at(3770, () => diffRef.current?.reject(1));
+    at(4220, () => diffRef.current?.highlight(2));
+    at(5370, () => diffRef.current?.accept(2));
+    at(5835, () => diffRef.current?.highlight(3));
+    at(6990, () => diffRef.current?.accept(3));
+    at(10300, () => {
+      diffRef.current?.reset();
+      setCycle((c) => c + 1);
+    });
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay, cycle]);
+
+  return (
+    <div
+      style={{ width: "100%", maxWidth: 520, margin: "0 auto" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <m.InlineDiff
+        ref={diffRef}
+        label="Suggested by AI · Make it shorter"
+        original={INLINE_DIFF_ORIGINAL}
+        suggested={INLINE_DIFF_SUGGESTED}
+      />
+    </div>
+  );
+}
+
+const COMPUTER_USE_STEPS: UseStep[] = [
+  { id: "open", label: "Open the setup", detail: "app.lumen.ai/setup", kind: "open" },
+  { id: "company", label: "Type the company name", detail: "Lumen Labs", kind: "type" },
+  { id: "short", label: "Add a short form", detail: "Lumen", kind: "type" },
+  { id: "next", label: "Continue", kind: "click" },
+  { id: "tone", label: "Choose the tone", detail: "Friendly", kind: "select" },
+  { id: "finish", label: "Finish the setup", kind: "click" },
+];
+
+function LumenSetupPage({
+  screen,
+  companyInput,
+  chips,
+  tone,
+  replyLen,
+  liveBadge = false,
+  interactive,
+  stageRef,
+  onCompanyInput,
+  onAddChip,
+  onRemoveChip,
+  onToneChange,
+  onReplyLenChange,
+  onNextScreen,
+  onReplay,
+}: {
+  screen: 0 | 1 | 2 | 3;
+  companyInput: string;
+  chips: string[];
+  tone: "Friendly" | "Neutral" | "Formal";
+  replyLen: "Short" | "Balanced" | "Detailed";
+  liveBadge?: boolean;
+  interactive: boolean;
+  stageRef?: React.RefObject<HTMLDivElement | null>;
+  onCompanyInput?: (val: string) => void;
+  onAddChip?: () => void;
+  onRemoveChip?: (chip: string) => void;
+  onToneChange?: (tone: "Friendly" | "Neutral" | "Formal") => void;
+  onReplyLenChange?: (len: "Short" | "Balanced" | "Detailed") => void;
+  onNextScreen?: () => void;
+  onReplay?: () => void;
+}) {
+  const localRef = useRef<HTMLDivElement>(null);
+  const hostRef = stageRef ?? localRef;
+  const [scale, setScale] = useState(0.56);
+
+  useEffect(() => {
+    const node = hostRef.current;
+    if (!node) return;
+    const sync = () => {
+      const w = node.clientWidth;
+      if (w > 0) setScale(w / 960);
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [hostRef]);
+
+  const displayName = (chips[0] || companyInput || "Lumen Labs").trim();
+  const hasBrand = Boolean(chips[0] || companyInput.trim());
+  const toneIdx = tone === "Friendly" ? 0 : tone === "Neutral" ? 1 : 2;
+  const lenIdx = replyLen === "Short" ? 0 : replyLen === "Balanced" ? 1 : 2;
+
+  return (
+    <div ref={hostRef} className="lumen-stage">
+      {screen === 0 ? (
+        <div className="lumen-blank" />
+      ) : (
+        <div
+          className="lumen-canvas"
+          style={{ transform: `scale(${scale})` }}
+        >
+          <div className="lumen-main">
+            <div className="lumen-step">
+              <div className="lumen-dots-bar" aria-hidden="true">
+                <span className={screen >= 1 ? "active" : ""} />
+                <span className={screen >= 2 ? "active" : ""} />
+                <span className={screen >= 3 ? "active" : ""} />
+              </div>
+
+              {screen === 1 && (
+                <>
+                  <h4>What&apos;s your company called?</h4>
+                  <p className="lumen-sub">Your assistant introduces itself with it. Add short forms, too.</p>
+                  <div className="lumen-box">
+                    <input
+                      data-target="company-input"
+                      type="text"
+                      readOnly={!interactive}
+                      tabIndex={interactive ? 0 : -1}
+                      value={companyInput}
+                      placeholder="Company name"
+                      onChange={(e) => onCompanyInput?.(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (interactive && e.key === "Enter") {
+                          e.preventDefault();
+                          onAddChip?.();
+                        }
+                      }}
+                    />
+                    <button
+                      data-target="add-btn"
+                      type="button"
+                      className="lumen-btn lumen-btn--plus"
+                      tabIndex={interactive ? 0 : -1}
+                      aria-label="Add short form"
+                      onClick={onAddChip}
+                    >
+                      +
+                    </button>
+                    <button
+                      data-target="next-btn"
+                      type="button"
+                      className="lumen-btn lumen-btn--go"
+                      tabIndex={interactive ? 0 : -1}
+                      aria-label="Continue"
+                      onClick={onNextScreen}
+                    >
+                      →
+                    </button>
+                  </div>
+                  {chips.length > 0 && (
+                    <>
+                      <div className="lumen-chips">
+                        {chips.map((c) => (
+                          <span key={c} className="lumen-chip">
+                            <span>{c}</span>
+                            <button
+                              type="button"
+                              tabIndex={interactive ? 0 : -1}
+                              aria-label={`Remove ${c}`}
+                              onClick={() => onRemoveChip?.(c)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <p className="lumen-hint">The first name is the one your assistant uses</p>
+                    </>
+                  )}
+                </>
+              )}
+
+              {screen === 2 && (
+                <>
+                  <h4>How should your assistant sound?</h4>
+                  <p className="lumen-sub">Give it a name, a voice and someone to ask.</p>
+                  <div className="lumen-form">
+                    <div className="lumen-field">
+                      <label>Name</label>
+                      <input
+                        type="text"
+                        readOnly
+                        tabIndex={-1}
+                        value={`${displayName} Assistant`}
+                      />
+                    </div>
+                    <div className="lumen-field">
+                      <label>Tone</label>
+                      <div className="lumen-seg" role="radiogroup" aria-label="Tone">
+                        <span
+                          className="lumen-seg-fill"
+                          style={{ transform: `translateX(calc(${toneIdx * 100}% + ${toneIdx * 2}px))` }}
+                          aria-hidden="true"
+                        />
+                        {(["Friendly", "Neutral", "Formal"] as const).map((t) => (
+                          <button
+                            key={t}
+                            data-target={t === "Friendly" ? "tone-friendly" : undefined}
+                            type="button"
+                            role="radio"
+                            aria-checked={tone === t}
+                            tabIndex={interactive ? 0 : -1}
+                            className={tone === t ? "active" : ""}
+                            onClick={() => interactive && onToneChange?.(t)}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="lumen-field">
+                      <label>Reply length</label>
+                      <div className="lumen-seg" role="radiogroup" aria-label="Reply length">
+                        <span
+                          className="lumen-seg-fill"
+                          style={{ transform: `translateX(calc(${lenIdx * 100}% + ${lenIdx * 2}px))` }}
+                          aria-hidden="true"
+                        />
+                        {(["Short", "Balanced", "Detailed"] as const).map((l) => (
+                          <button
+                            key={l}
+                            type="button"
+                            role="radio"
+                            aria-checked={replyLen === l}
+                            tabIndex={interactive ? 0 : -1}
+                            className={replyLen === l ? "active" : ""}
+                            onClick={() => interactive && onReplyLenChange?.(l)}
+                          >
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      data-target="tone-continue"
+                      type="button"
+                      className="lumen-go-full"
+                      tabIndex={interactive ? 0 : -1}
+                      onClick={onNextScreen}
+                    >
+                      Continue →
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {screen === 3 && (
+                <>
+                  <h4>Your assistant is ready</h4>
+                  <p className="lumen-sub">Here&apos;s what it knows. You can change all of it later.</p>
+                  <dl className="lumen-summary">
+                    <div>
+                      <dt>Learns from</dt>
+                      <dd>lumen-labs.io</dd>
+                    </div>
+                    <div>
+                      <dt>Name</dt>
+                      <dd className="lumen-summary-agent">
+                        <span className="lumen-mini-mark" aria-hidden="true" />
+                        <span>{displayName} Assistant</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Voice</dt>
+                      <dd>{tone}, {replyLen.toLowerCase()} replies</dd>
+                    </div>
+                    <div>
+                      <dt>Hands over to</dt>
+                      <dd>Nobody – it answers itself</dd>
+                    </div>
+                  </dl>
+                  <button
+                    data-target="open-dashboard"
+                    type="button"
+                    className="lumen-go-full"
+                    onClick={onReplay}
+                  >
+                    Open dashboard →
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="lumen-preview" aria-hidden="true">
+            <div className="lumen-side">
+              <span className="lumen-side-logo">{hasBrand ? displayName[0].toUpperCase() : "L"}</span>
+              {Array.from({ length: 8 }, (_, i) => (
+                <span key={i} className="lumen-side-dot" />
+              ))}
+            </div>
+            <div className="lumen-win">
+              <div className="lumen-skel-top">
+                <i style={{ width: 120 }} />
+                <i style={{ width: 76 }} />
+              </div>
+              <div className="lumen-preview-card">
+                <div className="lumen-preview-head">
+                  <span className="lumen-mini-mark" />
+                  <span className="lumen-preview-name">
+                    {hasBrand ? `${displayName} Assistant` : ""}
+                  </span>
+                  <span className={liveBadge ? "lumen-tag lumen-tag--live" : "lumen-tag"}>
+                    {liveBadge ? "Live" : "Draft"}
+                  </span>
+                </div>
+                <div className="lumen-preview-body">
+                  <span className="lumen-preview-avatar" />
+                  <div className="lumen-preview-lines">
+                    <i style={{ width: "82%" }} />
+                    <i style={{ width: "56%" }} />
+                  </div>
+                </div>
+              </div>
+              <div className="lumen-skel-foot">
+                <i style={{ width: 180 }} />
+                <i style={{ width: 124 }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ComputerUseGallery({ m }: { m: DemoModule }) {
+  return (
+    <m.ComputerUse
+      agent={{ id: "browser-agent", name: "Browser agent" }}
+      model={{ name: "Opus 5.5", logo: <ClaudeGroupLogo /> }}
+      url="app.lumen.ai/setup"
+      steps={COMPUTER_USE_STEPS}
+      current={1}
+      status="running"
+      cursor={{ x: 11.5, y: 58 }}
+      control="agent"
+      onTakeOver={() => {}}
+    >
+      <LumenSetupPage
+        screen={1}
+        companyInput="Lu"
+        chips={[]}
+        tone="Friendly"
+        replyLen="Balanced"
+        interactive={false}
+      />
+    </m.ComputerUse>
+  );
+}
+
+function ComputerUseDetail({ m }: { m: DemoModule }) {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [status, setStatus] = useState<UseStatus>("running");
+  const [control, setControl] = useState<UseControl>("agent");
+  const [cursor, setCursor] = useState<UseCursor>({ x: 82, y: 18, click: 0 });
+  const [screen, setScreen] = useState<0 | 1 | 2 | 3>(0);
+  const [companyInput, setCompanyInput] = useState("");
+  const [chips, setChips] = useState<string[]>([]);
+  const [tone, setTone] = useState<"Friendly" | "Neutral" | "Formal">("Neutral");
+  const [replyLen, setReplyLen] = useState<"Short" | "Balanced" | "Detailed">("Balanced");
+  const [runKey, setRunKey] = useState(0);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef(stepIdx);
+  stepRef.current = stepIdx;
+
+  // Measure the exact % center of any target inside the 960x480 scaled Lumen page
+  const aimAt = useCallback((target: string, xFrac = 0.5, doClick = false) => {
+    requestAnimationFrame(() => {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const el = stage.querySelector<HTMLElement>(`[data-target="${target}"]`);
+      if (!el) return;
+      const sr = stage.getBoundingClientRect();
+      const tr = el.getBoundingClientRect();
+      if (sr.width <= 0 || sr.height <= 0) return;
+      const x = ((tr.left + tr.width * xFrac - sr.left) / sr.width) * 100;
+      const y = ((tr.top + tr.height * 0.5 - sr.top) / sr.height) * 100;
+      setCursor((c) => ({ x, y, click: doClick ? (c.click ?? 0) + 1 : c.click }));
+    });
+  }, []);
+
+  const resetToStart = useCallback(() => {
+    setScreen(0);
+    setCompanyInput("");
+    setChips([]);
+    setTone("Neutral");
+    setReplyLen("Balanced");
+    setStepIdx(0);
+    setControl("agent");
+    setCursor({ x: 82, y: 18, click: 0 });
+    setStatus("running");
+    setRunKey((k) => k + 1);
+  }, []);
+
+  // Auto-loop after settling at Done for 4.1s (matching AffectUI's 12.6s full loop)
+  useEffect(() => {
+    if (status !== "done" || control !== "agent") return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = window.setTimeout(resetToStart, 4100);
+    return () => window.clearTimeout(timer);
+  }, [status, control, resetToStart]);
+
+  useEffect(() => {
+    if (status !== "running" || control !== "agent") return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setScreen(3);
+      setChips(["Lumen Labs", "Lumen"]);
+      setTone("Friendly");
+      setStepIdx(COMPUTER_USE_STEPS.length);
+      setStatus("done");
+      return;
+    }
+
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    const startFrom = stepRef.current;
+    let t = 0;
+
+    if (startFrom <= 0) {
+      t += 900;
+      at(t, () => {
+        setScreen(1);
+        setStepIdx(1);
+      });
+      t += 60;
+      at(t, () => aimAt("company-input", 0.14, true));
+    }
+
+    if (startFrom <= 1) {
+      const word = "Lumen Labs";
+      t += 520;
+      for (let i = 1; i <= word.length; i++) {
+        const sub = word.slice(0, i);
+        at(t + i * 70, () => setCompanyInput(sub));
+      }
+      t += word.length * 70 + 260;
+      at(t, () => aimAt("add-btn", 0.5, false));
+      t += 420;
+      at(t, () => {
+        aimAt("add-btn", 0.5, true);
+        setChips((prev) => (prev.includes("Lumen Labs") ? prev : [...prev, "Lumen Labs"]));
+        setCompanyInput("");
+        setStepIdx(2);
+      });
+    }
+
+    if (startFrom <= 2) {
+      const shortWord = "Lumen";
+      t += 260;
+      for (let i = 1; i <= shortWord.length; i++) {
+        const sub = shortWord.slice(0, i);
+        at(t + i * 72, () => setCompanyInput(sub));
+      }
+      t += shortWord.length * 72 + 240;
+      at(t, () => {
+        aimAt("add-btn", 0.5, true);
+        setChips((prev) => (prev.includes("Lumen") ? prev : [...prev, "Lumen"]));
+        setCompanyInput("");
+        setStepIdx(3);
+      });
+    }
+
+    if (startFrom <= 3) {
+      t += 320;
+      at(t, () => aimAt("next-btn", 0.5, false));
+      t += 520;
+      at(t, () => aimAt("next-btn", 0.5, true));
+      t += 340;
+      at(t, () => {
+        setScreen(2);
+        setStepIdx(4);
+      });
+    }
+
+    if (startFrom <= 4) {
+      t += 120;
+      at(t, () => aimAt("tone-friendly", 0.5, false));
+      t += 720;
+      at(t, () => {
+        aimAt("tone-friendly", 0.5, true);
+        setTone("Friendly");
+      });
+      t += 540;
+      at(t, () => {
+        setScreen(3);
+        setStepIdx(5);
+      });
+    }
+
+    if (startFrom <= 5) {
+      t += 120;
+      at(t, () => aimAt("open-dashboard", 0.5, false));
+      t += 740;
+      at(t, () => aimAt("open-dashboard", 0.5, true));
+      t += 360;
+      at(t, () => {
+        setStepIdx(COMPUTER_USE_STEPS.length);
+        setStatus("done");
+      });
+    }
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [status, control, runKey, aimAt]);
+
+  return (
+    <div style={{ width: "100%", maxWidth: 565, margin: "0 auto" }}>
+      <m.ComputerUse
+        agent={{ id: "browser-agent", name: "Browser agent" }}
+        model={{ name: "Opus 5.5", logo: <ClaudeGroupLogo /> }}
+        url={screen === 0 ? "about:blank" : "app.lumen.ai/setup"}
+        steps={COMPUTER_USE_STEPS}
+        current={stepIdx}
+        status={status}
+        cursor={cursor}
+        control={control}
+        onTakeOver={() => setControl("you")}
+        onHandBack={() => setControl("agent")}
+      >
+        <LumenSetupPage
+          stageRef={stageRef}
+          screen={screen}
+          companyInput={companyInput}
+          chips={chips}
+          tone={tone}
+          replyLen={replyLen}
+          liveBadge={status === "done"}
+          interactive={control === "you"}
+          onCompanyInput={setCompanyInput}
+          onAddChip={() => {
+            const trimmed = companyInput.trim();
+            if (!trimmed) return;
+            setChips((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+            setCompanyInput("");
+          }}
+          onRemoveChip={(chip) => setChips((prev) => prev.filter((c) => c !== chip))}
+          onToneChange={setTone}
+          onReplyLenChange={setReplyLen}
+          onNextScreen={() => {
+            if (screen === 1) {
+              setScreen(2);
+              setStepIdx(4);
+            } else if (screen === 2) {
+              setScreen(3);
+              setStepIdx(5);
+            }
+          }}
+          onReplay={resetToStart}
+        />
+      </m.ComputerUse>
+    </div>
+  );
+}
+
+function NotionFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#ffffff" />
+      <g transform="translate(3 3) scale(0.75)">
+        <path
+          fill="#111111"
+          d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function SlackFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#ffffff" />
+      <svg x="3.5" y="3.5" width="17" height="17" viewBox="0 0 2447.6 2452.5">
+        <g clipRule="evenodd" fillRule="evenodd">
+          <path d="m897.4 0c-135.3.1-244.8 109.9-244.7 245.2-.1 135.3 109.5 245.1 244.8 245.2h244.8v-245.1c.1-135.3-109.5-245.1-244.9-245.3.1 0 .1 0 0 0m0 654h-652.6c-135.3.1-244.9 109.9-244.8 245.2-.2 135.3 109.4 245.1 244.7 245.3h652.7c135.3-.1 244.9-109.9 244.8-245.2.1-135.4-109.5-245.2-244.8-245.3z" fill="#36C5F0" />
+          <path d="m2447.6 899.2c.1-135.3-109.5-245.1-244.8-245.2-135.3.1-244.9 109.9-244.8 245.2v245.3h244.8c135.3-.1 244.9-109.9 244.8-245.3zm-652.7 0v-654c.1-135.2-109.4-245-244.7-245.2-135.3.1-244.9 109.9-244.8 245.2v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.3z" fill="#2EB67D" />
+          <path d="m1550.1 2452.5c135.3-.1 244.9-109.9 244.8-245.2.1-135.3-109.5-245.1-244.8-245.2h-244.8v245.2c-.1 135.2 109.5 245 244.8 245.2zm0-654.1h652.7c135.3-.1 244.9-109.9 244.8-245.2.2-135.3-109.4-245.1-244.7-245.3h-652.7c-135.3.1-244.9 109.9-244.8 245.2-.1 135.4 109.4 245.2 244.7 245.3z" fill="#ECB22E" />
+          <path d="m0 1553.2c-.1 135.3 109.5 245.1 244.8 245.2 135.3-.1 244.9-109.9 244.8-245.2v-245.2h-244.8c-135.3.1-244.9 109.9-244.8 245.2zm652.7 0v654c-.2 135.3 109.4 245.1 244.7 245.3 135.3-.1 244.9-109.9 244.8-245.2v-653.9c.2-135.3-109.4-245.1-244.7-245.3-135.4 0-244.9 109.8-244.8 245.1 0 0 0 .1 0 0" fill="#E01E5A" />
+        </g>
+      </svg>
+    </svg>
+  );
+}
+
+function WikipediaFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#ffffff" />
+      <text
+        x="12"
+        y="17"
+        textAnchor="middle"
+        fontSize="14"
+        fontWeight="600"
+        fill="#111111"
+        fontFamily="Georgia, 'Times New Roman', serif"
+      >
+        W
+      </text>
+    </svg>
+  );
+}
+
+function GoogleFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#ffffff" />
+      <g transform="translate(3.5 3.5) scale(0.71)">
+        <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+        <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
+        <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z" />
+        <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+      </g>
+    </svg>
+  );
+}
+
+function AirbnbFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#ffffff" />
+      <path
+        fill="#FF5A5F"
+        d="M12 4.4c-1.4 0-2.5 1.1-3.3 2.8L5.3 14c-.9 1.8-.4 3.9 1.2 4.9 1.4.9 3.3.6 4.7-.6l.8-.7.8.7c1.4 1.2 3.3 1.5 4.7.6 1.6-1 2.1-3.1 1.2-4.9l-3.4-6.8C14.5 5.5 13.4 4.4 12 4.4Zm0 1.8c.7 0 1.3.7 1.8 1.8l3.4 6.8c.5 1 .2 2.1-.6 2.6-.7.5-1.7.3-2.6-.5l-.7-.6c.5-.8.8-1.7.8-2.4 0-1.3-.9-2.3-2.1-2.3s-2.1 1-2.1 2.3c0 .7.3 1.6.8 2.4l-.7.6c-.9.8-1.9 1-2.6.5-.8-.5-1.1-1.6-.6-2.6L10.2 8c.5-1.1 1.1-1.8 1.8-1.8Zm0 6.8c.4 0 .7.4.7.9 0 .4-.2 1-.7 1.6-.5-.6-.7-1.2-.7-1.6 0-.5.3-.9.7-.9Z"
+      />
+    </svg>
+  );
+}
+
+function BookingFavicon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <rect width="24" height="24" fill="#003A9A" />
+      <text
+        x="12"
+        y="17"
+        textAnchor="middle"
+        fontSize="13.5"
+        fontWeight="700"
+        fill="#ffffff"
+        fontFamily="Inter, ui-sans-serif, system-ui, sans-serif"
+      >
+        B.
+      </text>
+    </svg>
+  );
+}
+
+const AI_ANSWER_SOURCES: AnswerSource[] = [
+  {
+    name: "Notion",
+    title: "Offsite plan – shortlist and budget",
+    href: "https://www.notion.so",
+    icon: <NotionFavicon />,
+  },
+  {
+    name: "Slack",
+    title: "#team-offsite – who can make which dates",
+    href: "https://slack.com",
+    icon: <SlackFavicon />,
+  },
+  {
+    name: "Wikipedia",
+    title: "Alfama – the oldest district of Lisbon",
+    href: "https://en.wikipedia.org/wiki/Alfama",
+    icon: <WikipediaFavicon />,
+  },
+  {
+    name: "Google Flights",
+    title: "BER and MUC → LIS, Thursday 14 May",
+    href: "https://www.google.com/travel/flights",
+    icon: <GoogleFavicon />,
+    snippet: "Direct flights from Berlin (07:05 → 09:50) and Munich (07:40 → 10:15). Round trip from €184.",
+  },
+  {
+    name: "Airbnb",
+    title: "Two linked houses in Alfama, sleeps 14",
+    href: "https://www.airbnb.com",
+    icon: <AirbnbFavicon />,
+  },
+  {
+    name: "Booking.com",
+    title: "Hotels in Baixa for 12 guests",
+    href: "https://www.booking.com",
+    icon: <BookingFavicon />,
+  },
+];
+
+const AI_ANSWER_MAIN = `**Alfama** is the best fit for the 12-person offsite: walkable, quiet in the mornings and inside the budget you set [1,3].
+
+- **Dates:** 14–16 May works for everyone, Jonas joins on day two [2].
+- **Stay:** two linked houses in Alfama come to €2,880 for three nights, about 20% less than the hotel [5,6].
+- **Flights:** direct flights from Berlin and Munich land before 10:30, so day one can start after lunch [4].
+
+Book the houses this week – only one May weekend is still free [5].`;
+
+const AI_ANSWER_FOLLOWUPS: Record<string, { answer: string; followUps: string[] }> = {
+  "Compare the houses with the hotel": {
+    answer: `The **linked Alfama houses** win on cost and shared working space, while the **Baixa hotel** trades higher spend for zero logistics [5,6].
+
+- **Budget:** €2,880 total for the houses versus €3,620 for 12 hotel rooms over three nights [1,6].
+- **Working together:** the houses include a 16-seat dining room and courtyard for morning workshops [5].
+- **Flexibility:** late arrival for Jonas on Friday is simple with keypad check-in at either option [2,5].`,
+    followUps: ["Draft a three-day agenda", "Where should we hold the team offsite in Lisbon?"],
+  },
+  "Draft a three-day agenda": {
+    answer: `Here is a calm **three-day schedule** aligned with the morning landings and Jonas arriving on day two [2,4].
+
+- **Thursday:** arrivals by 10:30, lunch in Alfama, Q3 roadmap kickoff and welcome dinner [3,4].
+- **Friday:** Jonas joins for breakfast, deep-dive product sessions, afternoon walk through Alfama [2,3].
+- **Saturday:** demo wrap-up, action owners in Notion and evening flights home [1,4].`,
+    followUps: ["Compare the houses with the hotel", "Where should we hold the team offsite in Lisbon?"],
+  },
+};
+
+function AIAnswerGallery({ m }: { m: DemoModule }) {
+  return (
+    <m.AIAnswer
+      framed
+      animate={false}
+      question="Where should we hold the team offsite in Lisbon?"
+      sources={AI_ANSWER_SOURCES}
+      answer={AI_ANSWER_MAIN}
+      followUps={["Compare the houses with the hotel", "Draft a three-day agenda"]}
+    />
+  );
+}
+
+function AIAnswerDetail({ m }: { m: DemoModule }) {
+  const sequence = [
+    "Where should we hold the team offsite in Lisbon?",
+    "Compare the houses with the hotel",
+    "Draft a three-day agenda",
+  ];
+  const [seqIdx, setSeqIdx] = useState(0);
+  const [question, setQuestion] = useState(sequence[0]);
+  const [answer, setAnswer] = useState(AI_ANSWER_MAIN);
+  const [followUps, setFollowUps] = useState([
+    "Compare the houses with the hotel",
+    "Draft a three-day agenda",
+  ]);
+  const [autoPlay, setAutoPlay] = useState(true);
+
+  const applyQuestion = (nextQ: string) => {
+    setQuestion(nextQ);
+    const preset = AI_ANSWER_FOLLOWUPS[nextQ];
+    if (preset) {
+      setAnswer(preset.answer);
+      setFollowUps(preset.followUps);
+    } else {
+      setAnswer(AI_ANSWER_MAIN);
+      setFollowUps(["Compare the houses with the hotel", "Draft a three-day agenda"]);
+    }
+  };
+
+  // Auto-cycle across the 3 Lisbon offsite answers when idle; stops permanently on any user interaction
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const nextIdx = (seqIdx + 1) % sequence.length;
+      setSeqIdx(nextIdx);
+      applyQuestion(sequence[nextIdx]);
+    }, 8500);
+    return () => window.clearTimeout(timer);
+  }, [autoPlay, seqIdx]);
+
+  return (
+    <div
+      style={{ width: "100%", display: "flex", justifyContent: "center" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <m.AIAnswer
+        framed
+        question={question}
+        sources={AI_ANSWER_SOURCES}
+        answer={answer}
+        followUps={followUps}
+        onFollowUp={(nextQ: string) => {
+          setAutoPlay(false);
+          applyQuestion(nextQ);
+        }}
+      />
+    </div>
+  );
+}
+
 function createSteeringSeed(now: number): SteerStep[] {
   return [
     { id: "schema", title: "Read schema and 14 migrations", status: "done", duration: 1400 },
@@ -328,12 +1180,13 @@ function AgentSteeringGallery({ m }: { m: DemoModule }) {
 }
 
 function AgentSteeringDetail({ m }: { m: DemoModule }) {
-  const [mountTime] = useState(() => Date.now());
+  const [mountTime, setMountTime] = useState(() => Date.now());
   const [steerSteps, setSteerSteps] = useState<SteerStep[]>(() => createSteeringSeed(mountTime));
   const [steerQueue, setSteerQueue] = useState<SteerNote[]>([]);
   const [steerStatus, setSteerStatus] = useState<SteerRunStatus>("running");
   const [draft, setDraft] = useState("");
   const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
   const timersRef = useRef<number[]>([]);
 
   const clearTimers = () => {
@@ -444,7 +1297,7 @@ function AgentSteeringDetail({ m }: { m: DemoModule }) {
       );
     }, 12600);
 
-    // 7. Step 5 completes -> run settles at done
+    // 7. Step 5 completes -> run settles at done, then loops after 4.2s
     schedule(() => {
       setSteerSteps((prev) =>
         prev.map((s) => (s.id === "pr" ? { ...s, status: "done", duration: 1800 } : s)),
@@ -452,8 +1305,18 @@ function AgentSteeringDetail({ m }: { m: DemoModule }) {
       setSteerStatus("done");
     }, 14200);
 
+    schedule(() => {
+      const now = Date.now();
+      setMountTime(now);
+      setSteerSteps(createSteeringSeed(now));
+      setSteerQueue([]);
+      setDraft("");
+      setSteerStatus("running");
+      setCycle((c) => c + 1);
+    }, 18400);
+
     return () => clearTimers();
-  }, [autoPlay]);
+  }, [autoPlay, cycle]);
 
   return (
     <div
@@ -545,6 +1408,7 @@ function AgentPlanDetail({ m }: { m: DemoModule }) {
   const [planSteps, setPlanSteps] = useState<PlanStep[]>(AGENT_PLAN_SEED);
   const [planStatus, setPlanStatus] = useState<PlanStatus>("draft");
   const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
   const timersRef = useRef<number[]>([]);
 
   const clearTimers = () => {
@@ -646,13 +1510,18 @@ function AgentPlanDetail({ m }: { m: DemoModule }) {
               ? { ...s, status: "done", duration: [1300, 1100, 1300][idx] ?? 1200 }
               : { ...s, status: "pending", duration: undefined, error: undefined },
           );
-          runSequence(updated, slidesIdx, null);
+          const tailMs = runSequence(updated, slidesIdx, null);
+          schedule(() => {
+            setPlanStatus("draft");
+            setPlanSteps(AGENT_PLAN_SEED);
+            setCycle((c) => c + 1);
+          }, tailMs + 4200);
         }
       }, failOffset + 1300);
     }, 3100);
 
     return () => clearTimers();
-  }, [autoPlay]);
+  }, [autoPlay, cycle]);
 
   const stopAutoPlay = () => {
     if (autoPlay) {
@@ -760,6 +1629,18 @@ function AgentIslandDetail({ m }: { m: DemoModule }) {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [status]);
+
+  useEffect(() => {
+    if (status !== "done" || stopped) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setElapsed(0);
+      setStatus("working");
+    }, 3800);
+    return () => window.clearTimeout(timer);
+  }, [status, stopped]);
 
   const activeItems = stopped
     ? []
@@ -1515,6 +2396,9 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "inline-diff": (m) => <InlineDiffDetail m={m} />,
+  "computer-use": (m) => <ComputerUseDetail m={m} />,
+  "ai-answer": (m) => <AIAnswerDetail m={m} />,
   "agent-steering": (m) => <AgentSteeringDetail m={m} />,
   "agent-plan": (m) => <AgentPlanDetail m={m} />,
   "agent-island": (m) => <AgentIslandDetail m={m} />,

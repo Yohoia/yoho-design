@@ -247,6 +247,85 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "inline-diff": {
+    keyboard: [
+      { keys: ["Tab", "Shift+Tab"], join: "or", action: "Move between pending changes" },
+      { keys: ["‹", "›"], join: "or", action: "Toolbar arrows: highlight the previous / next pending change (wrapping around) and open its popover" },
+      { keys: ["Y", "Enter"], join: "or", action: "Accept the focused change and move to the next one" },
+      { keys: ["N", "Backspace"], join: "or", action: "Reject the focused change and move to the next one" },
+      { keys: ["Esc"], action: "Leave the change or clear the arrow highlight" },
+    ],
+    accessibility: [
+      'Every pending change is a focusable button labelled like "Suggestion 2 of 4: replace “available” with “live”. Press Y to accept, N to reject"',
+      "Removed words are a <del>, new words an <ins>; the side that was dropped is hidden from screen readers once decided",
+      "Each decision, Accept all, Reject all and Undo are announced in a polite live region with the number left",
+      "After the last decision focus moves to Undo, so the keyboard is never stranded; the hidden toolbar is inert",
+      "Popover buttons are labelled and keep focus on the change; visible focus rings throughout",
+      "The prev/next arrows never steal focus: a focused change hands focus to the next one, otherwise the change is highlighted while focus stays on the arrow",
+      "Deleted words sit on a red tint and are struck, added words on a green one – color is never the only cue (strike-through, <del> and <ins>)",
+    ],
+    motion: [
+      "Accepting shrinks the struck words to nothing while the green tint fades and the new words settle into the text",
+      "Rejecting does the opposite – the new words shrink away, the strike-through and red tint fade",
+      "The popover fades up above a change and steps quickly from one change to the next",
+      "The arrows only scroll the page when the next change is out of view (smoothly, or instantly with reduced motion)",
+      'The toolbar cross-fades into "All changes reviewed" and the check draws itself',
+      "With prefers-reduced-motion every change happens instantly",
+    ],
+    responsive: [
+      "Fills its container; the paragraph wraps freely and changes wrap across lines with their tints",
+      "The popover stays inside the card horizontally, down to 320px wide",
+      "In cards narrower than 360px the prev/next arrows step aside; on touch screens the popover buttons grow and drop the key hints",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
+  "computer-use": {
+    keyboard: [
+      { keys: ["Tab"], action: "Moves focus to the Take over or Hand back button" },
+      { keys: ["Enter", "Space"], join: "or", action: "Takes over control from the agent or hands control back" },
+    ],
+    accessibility: [
+      "The badge is a polite live region: screen readers hear Working, You're in control, Done or Stopped",
+      "All steps are in a list for screen readers, each with done, in progress, paused or stopped – on screen only the current one shows",
+      "The cursor and its name tag are decorative and hidden from screen readers",
+      "Take over and Hand back are real buttons with a keyboard focus ring; nothing is told by color alone",
+    ],
+    motion: [
+      "The cursor glides to its next target and presses in on every click; its name tag always sits at its corner",
+      "While the agent works a light shimmers over the current step, and the line slides in anew with every step",
+      "When the run ends the cursor fades out; with Take over it fades back to half",
+      "The agent's pixel mark twinkles while it works",
+      "With reduced motion the glide, press, shimmer and twinkle are off – the cursor moves straight to its place",
+    ],
+    responsive: [
+      "Under 420px the window turns 16:10, the step's detail is left out and the address bar keeps one dot",
+      "Near the right edge the name tag may reach past the window, so it never leaves the cursor's corner",
+      "Long agent, model, step and address names end in an ellipsis",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
+  "ai-answer": {
+    keyboard: [
+      { keys: ["Tab"], action: "Moves through source cards, citation chips, follow-ups and actions" },
+      { keys: ["Esc"], action: "Closes the source preview of the focused chip" },
+    ],
+    accessibility: [
+      "Citation chips are buttons named after their sources; the preview is a tooltip linked to the chip",
+      "The answer is marked busy while it streams, so screen readers read it once it's complete",
+      "Copy, feedback and status changes are announced in a polite live region",
+    ],
+    motion: [
+      'Source cards pop in one after another while the label reads "Reading 6 sources"',
+      "Words fade in out of a light blur, citation chips pop in, a pulsing dot marks where the text grows",
+      'Hovering a chip lights up its source card (or the "+N" tile), hovering a card or the tile lights up its chips',
+      "The answer glides to its new height; with prefers-reduced-motion the answer appears at once",
+    ],
+    responsive: [
+      'Fills its container up to 640px; up to three source cards fit the row, the rest are a "+N" tile – two cards below 480px',
+      "Tap a citation chip to open its preview on touch screens",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "agent-steering": {
     keyboard: [
       { keys: ["↵"], action: "Queues the note for the next step" },

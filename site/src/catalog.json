@@ -12,6 +12,30 @@
     ]
   },
   {
+    "slug": "inline-diff",
+    "title": "Inline Diff",
+    "description": "AI edits to prose shown inline – struck and added words you accept or reject one by one, with keys, a popover and undo.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "computer-use",
+    "title": "Computer Use",
+    "description": "An agent working in a browser while you watch – its cursor glides from field to field, the step it is on shimmers below, and Take over hands you the screen.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "agent-steering",
     "title": "Agent Steering",
     "description": "Steer an agent while it works – queue a note for the next step and watch it glide into the plan when the agent picks it up, or interrupt right away.",
@@ -173,6 +197,18 @@
     "description": "Help people discover actions and complete a setup.",
     "group": "agents",
     "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "ai-answer",
+    "title": "AI Answer",
+    "description": "Streamed answer with source cards, citation chips that preview their source, copy, regenerate, feedback and follow-ups.",
+    "group": "chat",
+    "category": "Chat & collaboration",
     "folder": "components",
     "variants": [
       "clean",
