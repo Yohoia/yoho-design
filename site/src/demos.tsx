@@ -17,6 +17,8 @@ import type { UseControl, UseCursor, UseStatus, UseStep } from "../../components
 import type { InlineDiffHandle } from "../../components/inline-diff-clean";
 import type { CrewAction, CrewAgent, CrewHandoff, CrewProject, CrewStatus } from "../../components/agent-crew-clean";
 import type { ApprovalCardHandle } from "../../components/approval-card-clean";
+import type { ApprovalGate, GateDecision } from "../../components/approval-gates-clean";
+import type { ContextApp, ContextEntry } from "../../components/context-compaction-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -63,6 +65,8 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "context-compaction": (m) => <ContextCompactionGallery m={m} />,
+  "approval-gates": (m) => <ApprovalGatesGallery m={m} />,
   "approval-card": (m) => <ApprovalCardGallery m={m} />,
   "agent-crew": (m) => <AgentCrewGallery m={m} />,
   "inline-diff": (m) => <InlineDiffGallery m={m} />,
@@ -288,6 +292,511 @@ function createGroupAgents(states: Record<string, "queued" | "working" | "done">
     { id: "perplexity", name: "Perplexity", logo: <PerplexityGroupLogo />, task: "Cite the sources", state: states.perplexity ?? "queued" },
     { id: "mistral", name: "Mistral", logo: <MistralGroupLogo />, task: "Translate to German", state: states.mistral ?? "queued" },
   ];
+}
+
+/* ---------- Context Compaction Demo ---------- */
+const CPX_GITHUB_PATH =
+  "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12";
+const CPX_LINEAR_PATH =
+  "M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z";
+const CPX_VERCEL_PATH = "m12 1.608 12 20.784H0Z";
+const CPX_NOTION_PATH =
+  "M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z";
+const CPX_STRIPE_PATH =
+  "M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z";
+
+const CPX_APPS: ContextApp[] = [
+  { name: "GitHub", path: CPX_GITHUB_PATH },
+  { name: "Linear", path: CPX_LINEAR_PATH, color: "#5E6AD2" },
+  { name: "Vercel", path: CPX_VERCEL_PATH, color: "#000000", tile: "#ffffff" },
+  {
+    name: "Terminal",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 7l5 5-5 5M12 17h7" />
+      </svg>
+    ),
+  },
+  {
+    name: "File system",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
+      </svg>
+    ),
+  },
+  {
+    name: "Code search",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx={11} cy={11} r={7} />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    ),
+  },
+  {
+    name: "Test runner",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" />
+      </svg>
+    ),
+  },
+  {
+    name: "Browser",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx={12} cy={12} r={9} />
+        <path d="M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18M3.5 9h17M3.5 15h17" />
+      </svg>
+    ),
+  },
+  {
+    name: "Postgres",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx={12} cy={5} rx={8} ry={3} />
+        <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+      </svg>
+    ),
+  },
+  { name: "Stripe", path: CPX_STRIPE_PATH, color: "#635BFF" },
+  {
+    name: "Slack",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
+        <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
+        <path d="M18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312z" fill="#2EB67D" />
+        <path d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="#ECB22E" />
+      </svg>
+    ),
+  },
+  { name: "Notion", path: CPX_NOTION_PATH },
+  {
+    name: "Figma",
+    icon: (
+      <svg viewBox="0 0 38 57" fill="none">
+        <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0Z" fill="#1ABCFE" />
+        <path d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0Z" fill="#0ACF83" />
+        <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19Z" fill="#FF7262" />
+        <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5Z" fill="#F24E1E" />
+        <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5Z" fill="#A259FF" />
+      </svg>
+    ),
+  },
+  {
+    name: "Docs search",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v18H4.5A2.5 2.5 0 0 1 2 18.5v-13ZM22 5.5A2.5 2.5 0 0 0 19.5 3H12v18h7.5a2.5 2.5 0 0 0 2.5-2.5v-13Z" />
+      </svg>
+    ),
+  },
+];
+
+const CPX_BASE_ENTRIES: ContextEntry[] = [
+  { id: "sys", kind: "system", label: "System prompt", tokens: 3200 },
+  { id: "tools", kind: "tools", label: "14 tools", tokens: 9800, apps: CPX_APPS, total: 14 },
+];
+
+const CPX_SCRIPT_ENTRIES: ContextEntry[] = [
+  { id: "u1", kind: "user", label: "The cart total is off by a cent – can you fix it?", tokens: 400 },
+  { id: "a1", kind: "assistant", label: "Looking at how the cart adds up", tokens: 600 },
+  { id: "t1", kind: "tool", label: "search_code · cart total", tokens: 6200 },
+  { id: "f1", kind: "file", label: "src/cart/cart.ts", tokens: 18400 },
+  { id: "t2", kind: "tool", label: "read_file · pricing.ts", tokens: 14100 },
+  { id: "a2", kind: "assistant", label: "Rounding happens per line, not on the total", tokens: 1200 },
+  { id: "f2", kind: "file", label: "src/cart/cart.test.ts", tokens: 22600 },
+  { id: "t3", kind: "tool", label: "run_tests · 48 tests, 2 failed", tokens: 26300 },
+  { id: "a3", kind: "assistant", label: "Both failures are on the discount path", tokens: 900 },
+  { id: "f3", kind: "file", label: "src/cart/discounts.ts", tokens: 19800 },
+  { id: "t4", kind: "tool", label: "edit_file · cart.ts", tokens: 8700 },
+  { id: "t5", kind: "tool", label: "run_tests · 48 tests passed", tokens: 27400 },
+  { id: "a4", kind: "assistant", label: "All 48 pass – rounding moved to the total", tokens: 1100 },
+];
+
+const CPX_POST_ENTRIES: ContextEntry[] = [
+  { id: "u2", kind: "user", label: "Nice. Round the tax line the same way?", tokens: 300 },
+  { id: "a5", kind: "assistant", label: "On it – the tax sits in its own file", tokens: 700 },
+  { id: "f4", kind: "file", label: "src/cart/tax.ts", tokens: 12200 },
+];
+
+const CPX_COMPACT_IDS = ["u1", "a1", "t1", "f1", "t2", "a2", "f2", "t3", "a3", "f3", "t4"];
+
+function ContextCompactionGallery({ m }: { m: DemoModule }) {
+  const sample = useMemo<ContextEntry[]>(
+    () => [
+      ...CPX_BASE_ENTRIES,
+      ...CPX_SCRIPT_ENTRIES.slice(0, 9),
+    ],
+    [],
+  );
+  return (
+    <div style={{ width: 440 }}>
+      <m.ContextCompaction
+        entries={sample}
+        limit={200000}
+        threshold={0.8}
+        title="Fix the cart total"
+        model="Claude Sonnet"
+        onCompact={() => {}}
+      />
+    </div>
+  );
+}
+
+function ContextCompactionDetail({ m }: { m: DemoModule }) {
+  const [entries, setEntries] = useState<ContextEntry[]>(() => [...CPX_BASE_ENTRIES]);
+  const [compacting, setCompacting] = useState<string[]>([]);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
+  const manualSeqRef = useRef(0);
+  const manualTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (manualTimerRef.current !== null) window.clearTimeout(manualTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setEntries([
+        ...CPX_BASE_ENTRIES,
+        {
+          id: "sum-static",
+          kind: "summary",
+          label: "Summary – bug found and fixed, all tests pass",
+          tokens: 3576,
+          before: 119200,
+          count: 11,
+        },
+        CPX_SCRIPT_ENTRIES[11],
+        CPX_SCRIPT_ENTRIES[12],
+        ...CPX_POST_ENTRIES,
+      ]);
+      setCompacting([]);
+      return;
+    }
+
+    setEntries([...CPX_BASE_ENTRIES]);
+    setCompacting([]);
+
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    const times = [590, 1180, 2090, 2680, 3280, 3890, 4490, 5090, 5680, 6290, 6900, 7500, 8100];
+    CPX_SCRIPT_ENTRIES.forEach((entry, idx) => {
+      at(times[idx], () => {
+        setEntries((prev) => (prev.some((e) => e.id === entry.id) ? prev : [...prev, entry]));
+      });
+    });
+
+    at(8710, () => {
+      setCompacting(CPX_COMPACT_IDS);
+    });
+
+    at(10530, () => {
+      setCompacting([]);
+      setEntries((prev) => {
+        const replaced = prev.filter((e) => CPX_COMPACT_IDS.includes(e.id));
+        const before = replaced.reduce((s, e) => s + e.tokens, 0);
+        const summary: ContextEntry = {
+          id: `sum-auto-${cycle}`,
+          kind: "summary",
+          label: "Summary – bug found and fixed, all tests pass",
+          tokens: 3576,
+          replaces: CPX_COMPACT_IDS,
+          before,
+          count: replaced.length,
+        };
+        const rest = prev.filter((e) => !CPX_COMPACT_IDS.includes(e.id));
+        return [...rest.slice(0, 2), summary, ...rest.slice(2)];
+      });
+    });
+
+    at(11450, () => setEntries((prev) => [...prev, CPX_POST_ENTRIES[0]]));
+    at(11950, () => setEntries((prev) => [...prev, CPX_POST_ENTRIES[1]]));
+    at(12450, () => setEntries((prev) => [...prev, CPX_POST_ENTRIES[2]]));
+    at(16800, () => setCycle((c) => c + 1));
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay, cycle]);
+
+  const handleManualCompact = useCallback(() => {
+    setAutoPlay(false);
+    setEntries((curr) => {
+      const compactable = curr.filter(
+        (e) => e.kind !== "system" && e.kind !== "tools" && e.kind !== "summary",
+      );
+      if (compactable.length === 0) return curr;
+      const toCompact = compactable.length > 2 ? compactable.slice(0, -1) : compactable;
+      const ids = toCompact.map((e) => e.id);
+      setCompacting(ids);
+
+      if (manualTimerRef.current !== null) window.clearTimeout(manualTimerRef.current);
+      manualTimerRef.current = window.setTimeout(() => {
+        setCompacting([]);
+        setEntries((latest) => {
+          const hit = latest.filter((e) => ids.includes(e.id));
+          if (hit.length === 0) return latest;
+          const before = hit.reduce((s, e) => s + e.tokens, 0);
+          const firstIdx = latest.findIndex((e) => ids.includes(e.id));
+          const summary: ContextEntry = {
+            id: `sum-man-${++manualSeqRef.current}`,
+            kind: "summary",
+            label: "Summary – compacted earlier context",
+            tokens: Math.max(800, Math.round(before * 0.12)),
+            replaces: ids,
+            before,
+            count: hit.length,
+          };
+          const kept = latest.filter((e) => !ids.includes(e.id));
+          return [...kept.slice(0, firstIdx), summary, ...kept.slice(firstIdx)];
+        });
+      }, 950);
+
+      return curr;
+    });
+  }, []);
+
+  return (
+    <div
+      style={{ width: "100%", maxWidth: 460, margin: "0 auto" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <m.ContextCompaction
+        entries={entries}
+        limit={200000}
+        threshold={0.8}
+        compacting={compacting}
+        title="Fix the cart total"
+        model="Claude Sonnet"
+        onCompact={handleManualCompact}
+      />
+    </div>
+  );
+}
+
+/* ---------- Approval Gates Demo ---------- */
+function makeApprovalGatesSeed(): ApprovalGate[] {
+  return [
+    {
+      id: "migration",
+      agent: "Coder",
+      avatar: <ClaudeGroupLogo />,
+      kind: "tool",
+      action: "Run the database migration",
+      reason: "Writes to the production database",
+      status: "approved",
+      at: "6m ago",
+      input: {
+        migration: "2026_11_05_add_seat_prices",
+        database: "prod-eu-1",
+        dry_run: false,
+      },
+    },
+    {
+      id: "pricing",
+      agent: "Coder",
+      avatar: <ClaudeGroupLogo />,
+      kind: "file",
+      action: "Change prices in pricing.ts",
+      reason: "Changes what customers pay from Monday",
+      status: "open",
+      at: "1m ago",
+      files: ["src/billing/pricing.ts"],
+      diff: [
+        {
+          file: "src/billing/pricing.ts",
+          lines: [
+            { type: "ctx", text: "export const plans = {" },
+            { type: "del", text: '  pro: { seat: 8, currency: "usd" },' },
+            { type: "add", text: '  pro: { seat: 10, currency: "usd" },' },
+            { type: "del", text: '  team: { seat: 12, currency: "usd" },' },
+            { type: "add", text: '  team: { seat: 15, currency: "usd", minSeats: 3 },' },
+            { type: "ctx", text: "};" },
+          ],
+        },
+      ],
+      context: [
+        "Migration approved",
+        "Created the Stripe prices in test mode",
+        "Checkout tests passed",
+      ],
+      holds: ["Deploy to production", "Post to #launch"],
+    },
+    {
+      id: "email",
+      agent: "Growth agent",
+      kind: "message",
+      action: "Email 1,284 trial users",
+      reason: "Sends to customers outside the team",
+      status: "open",
+      at: "just now",
+      input:
+        "Subject: New plans, same price for you\n\nHi {first_name}, we're changing our plans on Monday. As a trial user you keep today's price for a year.",
+      context: [
+        "Exported 1,284 trial users from HubSpot",
+        "Drafted the announcement",
+      ],
+      holds: ["Schedule the send"],
+    },
+  ];
+}
+
+function makeBrowserAgentGate(): ApprovalGate {
+  return {
+    id: "browser-agent",
+    agent: "Researcher",
+    avatar: <GeminiGroupLogo />,
+    kind: "agent",
+    action: "Start a browser agent",
+    reason: "Signs up for competitor trials on its own",
+    status: "open",
+    at: "just now",
+    input:
+      "Sign up for free trials at Linear, Notion and Figma with a fresh email and note what each checkout asks for.",
+    context: [
+      "Searched competitor pricing",
+      "Read 3 pricing pages",
+    ],
+    holds: ["Compare checkout flows"],
+  };
+}
+
+function ApprovalGatesGallery({ m }: { m: DemoModule }) {
+  const seed = useMemo(() => makeApprovalGatesSeed(), []);
+  return (
+    <div style={{ width: 560 }}>
+      <m.ApprovalGates
+        gates={seed}
+        task="Launch the new pricing page"
+        live
+      />
+    </div>
+  );
+}
+
+function ApprovalGatesDetail({ m }: { m: DemoModule }) {
+  const [gates, setGates] = useState<ApprovalGate[]>(() => makeApprovalGatesSeed());
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
+
+  const handleDecide = useCallback((id: string, decision: GateDecision, value?: string) => {
+    setAutoPlay(false);
+    setGates((prev) =>
+      prev.map((g) => {
+        if (g.id !== id) return g;
+        const note =
+          decision === "edited" && value
+            ? `Changed to: ${value.split("\n")[0]}`
+            : decision === "rejected" && value
+              ? value
+              : g.note;
+        return {
+          ...g,
+          status: decision,
+          at: "just now",
+          input: decision === "edited" && value && g.kind !== "file" ? value : g.input,
+          note,
+        };
+      }),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    setGates(makeApprovalGatesSeed());
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    at(3550, () => {
+      setGates((prev) =>
+        prev.map((g) => (g.id === "pricing" ? { ...g, status: "approved", at: "just now" } : g)),
+      );
+    });
+
+    at(5150, () => {
+      setGates((prev) =>
+        prev.some((g) => g.id === "browser-agent") ? prev : [...prev, makeBrowserAgentGate()],
+      );
+    });
+
+    at(7450, () => {
+      setGates((prev) =>
+        prev.map((g) =>
+          g.id === "email"
+            ? {
+                ...g,
+                status: "edited",
+                at: "just now",
+                note: "Changed to: Subject: Our new plans – your price stays",
+              }
+            : g,
+        ),
+      );
+    });
+
+    at(10650, () => {
+      setGates((prev) =>
+        prev.map((g) =>
+          g.id === "browser-agent"
+            ? {
+                ...g,
+                status: "rejected",
+                at: "just now",
+                note: "Rejected – read public pages only, no sign-ups",
+              }
+            : g,
+        ),
+      );
+    });
+
+    at(14600, () => {
+      setCycle((c) => c + 1);
+    });
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay, cycle]);
+
+  return (
+    <div
+      style={{ width: "100%", maxWidth: 720, margin: "0 auto" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <m.ApprovalGates
+        gates={gates}
+        task="Launch the new pricing page"
+        live
+        onDecide={handleDecide}
+      />
+    </div>
+  );
 }
 
 /* ---------- Approval Card Demo ---------- */
@@ -3415,6 +3924,8 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "context-compaction": (m) => <ContextCompactionDetail m={m} />,
+  "approval-gates": (m) => <ApprovalGatesDetail m={m} />,
   "approval-card": (m) => <ApprovalCardDetail m={m} />,
   "agent-crew": (m) => <AgentCrewDetail m={m} />,
   "inline-diff": (m) => <InlineDiffDetail m={m} />,

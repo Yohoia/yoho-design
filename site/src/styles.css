@@ -2212,6 +2212,10 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .footer-col a:hover { color: var(--ink); }
 
 /* ---------- Native Demo Sizing ---------- */
+.detail-stage:has([data-demo=context-compaction]) { min-height: 640px; }
+.detail-stage .component-demo[data-demo=context-compaction] { display: flex; justify-content: center; max-width: 460px; }
+.detail-stage:has([data-demo=approval-gates]) { min-height: 720px; }
+.detail-stage .component-demo[data-demo=approval-gates] { display: flex; justify-content: center; max-width: 720px; }
 .detail-stage .component-demo[data-demo=approval-card] { display: flex; justify-content: center; max-width: 420px; }
 .detail-stage:has([data-demo=agent-crew]) { min-height: 700px; }
 .detail-stage .component-demo[data-demo=agent-crew] { display: flex; justify-content: center; max-width: 760px; }
@@ -2254,6 +2258,8 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .detail-stage .component-demo[data-demo=button] .demo-example-section .demo-row > button { zoom: 1.15; }
 
 .card-preview .component-demo-gallery { --gallery-width: 360px; width: var(--gallery-width); max-width: none; min-width: 0; }
+.card-preview .component-demo-gallery[data-demo=context-compaction] { --gallery-width: 440px; display: flex; justify-content: center; }
+.card-preview .component-demo-gallery[data-demo=approval-gates] { --gallery-width: 560px; display: flex; justify-content: center; }
 .card-preview .component-demo-gallery[data-demo=approval-card] { --gallery-width: 420px; display: flex; justify-content: center; }
 .card-preview .component-demo-gallery[data-demo=agent-crew] { --gallery-width: 760px; display: flex; justify-content: center; }
 

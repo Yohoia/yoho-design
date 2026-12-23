@@ -247,6 +247,88 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "context-compaction": {
+    apis: [
+      {
+        componentName: "ContextCompaction",
+        props: [
+          { name: "entries", type: "ContextEntry[]", defaultValue: null, required: true, description: "What sits in the window, in order – { id, kind, label, tokens, replaces?, before?, count?, apps?, total? }. kind is system, tools, user, assistant, tool, file or summary. apps – { name, path?, icon?, color?, tile? } – shows up to three overlapping logo tiles and +N for the rest of total; path is a one-color logo on a 24 grid, icon any node (a multi-color logo, a glyph)" },
+          { name: "limit", type: "number", defaultValue: null, required: true, description: "The window's size in tokens" },
+          { name: "threshold", type: "number", defaultValue: "0.8", required: false, description: "Share of the limit where it compacts on its own – the dashed mark; from there the percentage turns amber. Default 0.8" },
+          { name: "compacting", type: "string[]", defaultValue: null, required: false, description: "Ids of the entries being compacted right now – they shimmer, and the bar says Compacting" },
+          { name: "title", type: "string", defaultValue: '"Context"', required: false, description: "The name in the bar – default Context" },
+          { name: "model", type: "string", defaultValue: null, required: false, description: "A small tag beside the title, e.g. the model" },
+          { name: "onCompact", type: "() => void", defaultValue: null, required: false, description: "Shows the last row with the colors and a Compact now button" },
+          { name: "rows", type: "number", defaultValue: "7", required: false, description: "Rows the list shows before it scrolls – default 7" },
+          { name: "className", type: "string", defaultValue: null, required: false, description: "Extra class on the root – set the color variables on it, e.g. --ui-cpxc-k-file" },
+        ],
+      },
+    ],
+    keyboard: [
+      { keys: ["Tab"], action: "One stop for the list, then Compact now" },
+      { keys: ["↑", "↓"], join: "or", action: "The entry before or after – its slice lights up, a summary or a row with apps shows its card" },
+      { keys: ["Enter", "Space"], join: "or", action: "Keeps a row's card open; Esc closes it" },
+      { keys: ["Home", "End"], join: "or", action: "The first or the newest entry" },
+      { keys: ["Space", "Enter"], join: "or", action: "Compact now, on the button" },
+    ],
+    accessibility: [
+      'The bar is a meter – "148K of 200K tokens"',
+      "Every entry reads its kind, what it is and its tokens – a summary also what it was before",
+      "When a summary has folded its entries, a polite live region says how many and from how much to how much",
+      "A row with apps or a summary opens a card on hover, focus or click – every app it brings in, or the entries the summary holds with their sizes",
+      "Focus rings show for the keyboard only (:focus-visible)",
+    ],
+    motion: [
+      "A new entry slides in at the bottom and its slice grows in the bar",
+      "Entries being compacted shimmer, in the list and in the bar",
+      "Folding: the rows slide up into the summary and fade, their slices squeeze together and shrink to its size, the numbers follow – worked out from the clock, so it stays right whatever the frame rate",
+      "With prefers-reduced-motion nothing moves – the summary simply takes their place",
+    ],
+    responsive: [
+      "The bar and the rows fit the width; labels shorten with an ellipsis",
+      "Narrow: the colors in the last row and the before-numbers on summaries go",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
+  "approval-gates": {
+    apis: [
+      {
+        componentName: "ApprovalGates",
+        props: [
+          { name: "gates", type: "ApprovalGate[]", defaultValue: null, required: true, description: "Every gate of the run, in the order they came up – open ones form the stack, the rest the Decided list" },
+          { name: "task", type: "string", defaultValue: null, required: false, description: "What the run is about – shown muted next to the title" },
+          { name: "live", type: "boolean", defaultValue: "false", required: false, description: "The run is still going: with nothing open it reads Running, and new requests slide in behind the stack" },
+          { name: "onDecide", type: '(id, decision: "approved" | "edited" | "rejected", value?: string) => void', defaultValue: null, required: false, description: "A gate was decided – with edited, value is the changed input, or for a file change what should change" },
+          { name: "title", type: "string", defaultValue: '"Approvals"', required: false, description: "Heading of the block on top" },
+          { name: "className", type: "string", defaultValue: null, required: false, description: "Extra class on the root" },
+          { name: "ApprovalGate", type: "{ id, agent, avatar?, kind, action, reason, status, at?, input?, diff?, files?, context?, holds?, note? }", defaultValue: null, required: false, description: 'kind: "tool" | "file" | "agent" | "message"; status: "open" | "approved" | "edited" | "rejected"; input – the arguments, prompt or message; diff – lines per file; context – the steps before it; holds – the steps that wait for it; note – what the person changed or said' },
+        ],
+      },
+    ],
+    keyboard: [
+      { keys: ["←", "→"], join: "or", action: "In the stack: the previous and next open request – the focus moves to its Approve" },
+      { keys: ["Tab"], action: "Through the card on top – its data scrolls with the arrow keys – to Edit, Reject and Approve" },
+      { keys: ["⌘", "Enter"], join: "+", action: "While editing: approve with your changes" },
+      { keys: ["Esc"], action: "While editing: back without changes – the focus returns to Edit" },
+      { keys: ["Enter", "Space"], join: "or", action: "On a decided row: open or close it" },
+    ],
+    accessibility: [
+      "The stack is a group that says how many requests wait and which one is on top; after a decision, focus moves on to the next card's Approve",
+      "Every decision is announced politely – what was decided and how many requests are left",
+      "Diff lines say Added and Removed for screen readers; status is never color alone – Blocking, Approved and Stopped the run are words",
+    ],
+    motion: [
+      "The open requests lie like a stack of toasts – a decided card drops out towards the list, the next one rises; a rejected one shakes once first",
+      "A request that comes in while you decide slides in behind the stack",
+      "The stack keeps the height of its tallest card, so Holds and Decided below never move",
+      "With prefers-reduced-motion everything simply appears",
+    ],
+    responsive: [
+      "No layer of its own around it – the block, the cards and the list share one width (--ui-gatec-w, 560px) and sit straight in your panel",
+      "Narrow, the numbers wrap onto two rows and the decided rows drop the agent's name",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "approval-card": {
     apis: [
       {
