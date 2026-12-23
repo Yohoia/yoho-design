@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   Add01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Copy01Icon, Folder01Icon,
   Search01Icon, SparklesIcon, Settings01Icon, File01Icon, Globe02Icon,
@@ -15,6 +15,8 @@ import type { SteerNote, SteerRunStatus, SteerStep } from "../../components/agen
 import type { AnswerSource } from "../../components/ai-answer-clean";
 import type { UseControl, UseCursor, UseStatus, UseStep } from "../../components/computer-use-clean";
 import type { InlineDiffHandle } from "../../components/inline-diff-clean";
+import type { CrewAction, CrewAgent, CrewHandoff, CrewProject, CrewStatus } from "../../components/agent-crew-clean";
+import type { ApprovalCardHandle } from "../../components/approval-card-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -61,6 +63,8 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "approval-card": (m) => <ApprovalCardGallery m={m} />,
+  "agent-crew": (m) => <AgentCrewGallery m={m} />,
   "inline-diff": (m) => <InlineDiffGallery m={m} />,
   "computer-use": (m) => <ComputerUseGallery m={m} />,
   "agent-steering": (m) => <AgentSteeringGallery m={m} />,
@@ -284,6 +288,1021 @@ function createGroupAgents(states: Record<string, "queued" | "working" | "done">
     { id: "perplexity", name: "Perplexity", logo: <PerplexityGroupLogo />, task: "Cite the sources", state: states.perplexity ?? "queued" },
     { id: "mistral", name: "Mistral", logo: <MistralGroupLogo />, task: "Translate to German", state: states.mistral ?? "queued" },
   ];
+}
+
+/* ---------- Approval Card Demo ---------- */
+function ApprovalMailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6.5h16v11H4z" />
+      <path d="m4.5 7 7.5 6 7.5-6" />
+    </svg>
+  );
+}
+
+function ApprovalBotStarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7-5.6-1.9L10.1 9 12 3.5Z" />
+    </svg>
+  );
+}
+
+const APPROVAL_RECIPIENTS = [
+  { letter: "M", bg: "#ece5f8", color: "#6b4fa3" },
+  { letter: "J", bg: "#e4eefb", color: "#3b6cb0" },
+  { letter: "S", bg: "#faeae0", color: "#a85d38" },
+  { letter: "A", bg: "#e4f3e8", color: "#3d7d52" },
+];
+
+const APPROVAL_DETAILS = [
+  { label: "Subject", value: "What's new in October" },
+  { label: "Send", value: "Today, 9:00 AM" },
+];
+
+function ApprovalRecipientsPreview() {
+  return (
+    <div className="ap-demo__people">
+      <span className="ap-demo__avatars" aria-hidden="true">
+        {APPROVAL_RECIPIENTS.map((r) => (
+          <span key={r.letter} className="ap-demo__av" style={{ background: r.bg, color: r.color }}>
+            {r.letter}
+          </span>
+        ))}
+      </span>
+      <span className="ap-demo__names">
+        Mia, Jonas, Sara, Alex
+        <span className="ap-demo__more">+38 more</span>
+      </span>
+    </div>
+  );
+}
+
+function ApprovalCardGallery({ m }: { m: DemoModule }) {
+  return (
+    <div style={{ width: 420 }}>
+      <m.ApprovalCard
+        title="Send campaign email"
+        description="October product update · Newsletter"
+        risk="medium"
+        icon={<ApprovalMailIcon />}
+        preview={<ApprovalRecipientsPreview />}
+        details={APPROVAL_DETAILS}
+      />
+    </div>
+  );
+}
+
+function ApprovalCardDetail({ m }: { m: DemoModule }) {
+  const cardRef = useRef<ApprovalCardHandle>(null);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    at(2850, () => cardRef.current?.approve());
+    at(7000, () => {
+      cardRef.current?.reset();
+      setCycle((c) => c + 1);
+    });
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay, cycle]);
+
+  return (
+    <div
+      className="ap-demo__chat"
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) setAutoPlay(false);
+      }}
+    >
+      <div className="ap-demo__msg">
+        <span className="ap-demo__bot" aria-hidden="true">
+          <ApprovalBotStarIcon />
+        </span>
+        <span className="ap-demo__bubble">I drafted the October newsletter. Ready to send?</span>
+      </div>
+
+      <m.ApprovalCard
+        ref={cardRef}
+        title="Send campaign email"
+        description="October product update · Newsletter"
+        risk="medium"
+        icon={<ApprovalMailIcon />}
+        preview={<ApprovalRecipientsPreview />}
+        details={APPROVAL_DETAILS}
+        onApprove={() => new Promise<void>((resolve) => window.setTimeout(resolve, 640))}
+      />
+    </div>
+  );
+}
+
+/* ---------- Agent Crew Demo ---------- */
+function CrewLinearLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="#5E6AD2" aria-hidden="true">
+      <path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z" />
+    </svg>
+  );
+}
+
+function CrewGitHubLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" style={{ color: "var(--ui-acrc-strong, var(--ui-acr-strong, #000))" }} aria-hidden="true">
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
+
+function CrewVercelLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" style={{ color: "var(--ui-acrc-strong, var(--ui-acr-strong, #000))" }} aria-hidden="true">
+      <path d="M24 22.525H0l12-21.05 12 21.05z" />
+    </svg>
+  );
+}
+
+function CrewNotionLogo() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" style={{ color: "var(--ui-acrc-strong, var(--ui-acr-strong, #000))" }} aria-hidden="true">
+      <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z" />
+    </svg>
+  );
+}
+
+const CREW_TOOLS = {
+  linear: { name: "Linear", logo: <CrewLinearLogo /> },
+  github: { name: "GitHub", logo: <CrewGitHubLogo /> },
+  vercel: { name: "Vercel", logo: <CrewVercelLogo /> },
+  notion: { name: "Notion", logo: <CrewNotionLogo /> },
+};
+
+function updateCrewAgent(root: CrewAgent, id: string, patch: Partial<CrewAgent>): CrewAgent {
+  if (root.id === id) return { ...root, ...patch };
+  if (!root.children) return root;
+  return {
+    ...root,
+    children: root.children.map((ch) => updateCrewAgent(ch, id, patch)),
+  };
+}
+
+function countCrewStatus(root: CrewAgent): { working: number; needsYou: number } {
+  let working = root.status === "active" ? 1 : 0;
+  let needsYou = root.status === "waiting" ? 1 : 0;
+  for (const ch of root.children ?? []) {
+    const sub = countCrewStatus(ch);
+    working += sub.working;
+    needsYou += sub.needsYou;
+  }
+  return { working, needsYou };
+}
+
+function makeCheckoutCrew(now: number): CrewAgent {
+  return {
+    id: "lead",
+    name: "Lead",
+    model: "Claude Opus",
+    modelLogo: <ClaudeGroupLogo />,
+    status: "active",
+    activity: "Planning the fix",
+    context: 0.18,
+    contextLimit: 200000,
+    tools: [CREW_TOOLS.linear, CREW_TOOLS.github],
+    task: "Fix the checkout crash on empty carts, get it reviewed and merged",
+    started: now,
+    cost: 0.36,
+    children: [
+      {
+        id: "researcher",
+        name: "Researcher",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 0.04,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.linear, CREW_TOOLS.notion],
+        task: "Find where and why empty carts crash the checkout",
+        cost: 0.04,
+        children: [
+          {
+            id: "web-search",
+            name: "Web search",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 1 / 64,
+            contextLimit: 64000,
+            task: "Look for known issues with empty payment sessions",
+            cost: 0.004,
+          },
+        ],
+      },
+      {
+        id: "coder",
+        name: "Coder",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 0.06,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.github, CREW_TOOLS.vercel],
+        task: "Guard empty carts in cart.ts, add tests and open a pull request",
+        cost: 0.06,
+        children: [
+          {
+            id: "linter",
+            name: "Linter",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 960 / 32000,
+            contextLimit: 32000,
+            tools: [CREW_TOOLS.github],
+            task: "Lint the changed files",
+            cost: 0.002,
+          },
+          {
+            id: "test-runner",
+            name: "Test runner",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 3 / 64,
+            contextLimit: 64000,
+            tools: [CREW_TOOLS.github],
+            task: "Run the checkout test suite",
+            cost: 0.005,
+          },
+        ],
+      },
+      {
+        id: "reviewer",
+        name: "Reviewer",
+        model: "Claude Opus",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 0.03,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.github],
+        task: "Review PR #482 before it merges",
+        cost: 0.08,
+        children: [
+          {
+            id: "docs-writer",
+            name: "Docs writer",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 6 / 128,
+            contextLimit: 128000,
+            tools: [CREW_TOOLS.notion],
+            task: "Write the release note for 2.4.1",
+            cost: 0.008,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function makeLaunchPostCrew(now: number): CrewAgent {
+  return {
+    id: "editor",
+    name: "Editor",
+    model: "Claude Opus",
+    modelLogo: <ClaudeGroupLogo />,
+    status: "active",
+    activity: "Outlining the post",
+    context: 24 / 200,
+    contextLimit: 200000,
+    tools: [CREW_TOOLS.notion, CREW_TOOLS.linear],
+    task: "Get the 2.4 launch post written, checked and ready to publish",
+    started: now - 7000,
+    cost: 0.36,
+    children: [
+      {
+        id: "post-researcher",
+        name: "Researcher",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 8 / 200,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.linear, CREW_TOOLS.github],
+        task: "Collect what changed in 2.4 from the changelog and tickets",
+        cost: 0.05,
+      },
+      {
+        id: "writer",
+        name: "Writer",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 8 / 200,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.notion],
+        task: "Draft the post – 800 words, friendly, with three examples",
+        cost: 0.04,
+        children: [
+          {
+            id: "fact-checker",
+            name: "Fact checker",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 1 / 64,
+            contextLimit: 64000,
+            tools: [CREW_TOOLS.github],
+            task: "Check every claim and number against the changelog",
+            cost: 0.003,
+          },
+          {
+            id: "seo",
+            name: "SEO",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 640 / 32000,
+            contextLimit: 32000,
+            tools: [CREW_TOOLS.notion],
+            task: "Title, description and links for search",
+            cost: 0.002,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function makePostgresCrew(now: number): CrewAgent {
+  return {
+    id: "pg-lead",
+    name: "Lead",
+    model: "Claude Opus",
+    modelLogo: <ClaudeGroupLogo />,
+    status: "active",
+    activity: "Reading the runbook",
+    context: 32 / 200,
+    contextLimit: 200000,
+    tools: [CREW_TOOLS.github, CREW_TOOLS.vercel],
+    task: "Move the production database to Postgres 17 without downtime",
+    started: now - 7000,
+    cost: 0.48,
+    children: [
+      {
+        id: "planner",
+        name: "Planner",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "done",
+        activity: "Plan with 7 steps",
+        context: 76 / 200,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.linear],
+        task: "Plan the migration steps and the rollback",
+        started: now - 46000,
+        ended: now - 7000,
+        cost: 0.23,
+      },
+      {
+        id: "migrator",
+        name: "Migrator",
+        model: "Claude Sonnet",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "idle",
+        activity: "Waiting for work",
+        context: 8 / 200,
+        contextLimit: 200000,
+        tools: [CREW_TOOLS.github, CREW_TOOLS.vercel],
+        task: "Run the migration on a copy, then on production",
+        cost: 0.06,
+        children: [
+          {
+            id: "backup",
+            name: "Backup",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 640 / 32000,
+            contextLimit: 32000,
+            tools: [CREW_TOOLS.vercel],
+            task: "Take and verify a snapshot before every step",
+            cost: 0.004,
+          },
+          {
+            id: "verifier",
+            name: "Verifier",
+            model: "Claude Haiku",
+            modelLogo: <ClaudeGroupLogo />,
+            status: "idle",
+            activity: "Idle",
+            context: 1 / 64,
+            contextLimit: 64000,
+            tools: [CREW_TOOLS.github],
+            task: "Compare row counts and checksums after each step",
+            cost: 0.005,
+          },
+        ],
+      },
+      {
+        id: "monitor",
+        name: "Monitor",
+        model: "Claude Haiku",
+        modelLogo: <ClaudeGroupLogo />,
+        status: "active",
+        activity: "p95 at 84ms",
+        context: 8 / 64,
+        contextLimit: 64000,
+        tools: [CREW_TOOLS.vercel],
+        task: "Watch errors and latency during the switch",
+        started: now - 14000,
+        cost: 0.01,
+      },
+    ],
+  };
+}
+
+function AgentCrewGallery({ m }: { m: DemoModule }) {
+  const root = useMemo(() => {
+    const base = makeCheckoutCrew(Date.now());
+    let tree = updateCrewAgent(base, "lead", { activity: "Delegating", context: 44 / 200 });
+    tree = updateCrewAgent(tree, "researcher", {
+      status: "active",
+      activity: "Reading the bug report",
+      context: 32 / 200,
+      last: { from: "Lead", text: "Find where empty carts crash" },
+    });
+    return tree;
+  }, []);
+
+  return (
+    <div style={{ width: 760 }}>
+      <m.AgentCrew
+        root={root}
+        title="Fix the checkout crash"
+      />
+    </div>
+  );
+}
+
+function AgentCrewDetail({ m }: { m: DemoModule }) {
+  const [projectId, setProjectId] = useState<"checkout" | "launch" | "postgres">("checkout");
+  const [trees, setTrees] = useState<Record<"checkout" | "launch" | "postgres", CrewAgent>>(() => {
+    const t = Date.now();
+    return {
+      checkout: makeCheckoutCrew(t),
+      launch: makeLaunchPostCrew(t),
+      postgres: makePostgresCrew(t),
+    };
+  });
+  const [handoffsMap, setHandoffsMap] = useState<Record<string, CrewHandoff[]>>({
+    checkout: [],
+    launch: [],
+    postgres: [],
+  });
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [cycle, setCycle] = useState(0);
+  const seqRef = useRef(0);
+
+  const patchProject = useCallback(
+    (pid: "checkout" | "launch" | "postgres", agentId: string, patch: Partial<CrewAgent>) => {
+      setTrees((prev) => ({
+        ...prev,
+        [pid]: updateCrewAgent(prev[pid], agentId, patch),
+      }));
+    },
+    [],
+  );
+
+  const pushHandoff = useCallback(
+    (pid: "checkout" | "launch" | "postgres", from: string, to: string, label?: string) => {
+      const id = `${pid}-h-${++seqRef.current}`;
+      setHandoffsMap((prev) => ({
+        ...prev,
+        [pid]: [...(prev[pid] ?? []).slice(-12), { id, from, to, label }],
+      }));
+    },
+    [],
+  );
+
+  // Live auto-play choreography for the active project
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const timers: number[] = [];
+    const at = (ms: number, fn: () => void) => {
+      timers.push(window.setTimeout(fn, ms));
+    };
+
+    if (projectId === "checkout") {
+      const t0 = Date.now();
+      setTrees((prev) => ({ ...prev, checkout: makeCheckoutCrew(t0) }));
+      setHandoffsMap((prev) => ({ ...prev, checkout: [] }));
+
+      at(1400, () => {
+        pushHandoff("checkout", "lead", "researcher", "Find where empty carts crash");
+        patchProject("checkout", "lead", { activity: "Delegating", context: 44 / 200, cost: 0.42 });
+        patchProject("checkout", "researcher", {
+          status: "active",
+          activity: "Reading the bug report",
+          context: 32 / 200,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.1,
+          last: { from: "Lead", text: "Find where empty carts crash" },
+        });
+      });
+
+      at(4400, () => {
+        pushHandoff("checkout", "researcher", "web-search", "Known empty-session issues?");
+        patchProject("checkout", "researcher", { activity: "Tracing cart.ts", context: 62 / 200, cost: 0.19 });
+        patchProject("checkout", "web-search", {
+          status: "active",
+          activity: "Searching docs",
+          context: 14 / 64,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.02,
+          last: { from: "Researcher", text: "Known empty-session issues?" },
+        });
+      });
+
+      at(6200, () => {
+        pushHandoff("checkout", "web-search", "researcher", "3 matching reports");
+        patchProject("checkout", "web-search", {
+          status: "done",
+          activity: "Found 3 matches",
+          context: 26 / 64,
+          ended: Date.now(),
+          cost: 0.03,
+        });
+        patchProject("checkout", "researcher", {
+          activity: "Comparing reports",
+          context: 88 / 200,
+          cost: 0.26,
+          last: { from: "Web search", text: "3 matching reports" },
+        });
+      });
+
+      at(7400, () => {
+        pushHandoff("checkout", "researcher", "lead", "Null cart in stripe.ts");
+        patchProject("checkout", "researcher", {
+          status: "done",
+          activity: "Found the cause",
+          context: 104 / 200,
+          ended: Date.now(),
+          cost: 0.31,
+        });
+        patchProject("checkout", "lead", {
+          activity: "Assigning the patch",
+          context: 58 / 200,
+          cost: 0.56,
+          last: { from: "Researcher", text: "Null cart in stripe.ts" },
+        });
+      });
+
+      at(8900, () => {
+        pushHandoff("checkout", "lead", "coder", "Guard empty carts, add tests");
+        patchProject("checkout", "lead", { activity: "Watching the patch" });
+        patchProject("checkout", "coder", {
+          status: "active",
+          activity: "Editing cart.ts",
+          context: 76 / 200,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.24,
+          last: { from: "Lead", text: "Guard empty carts, add tests" },
+        });
+      });
+
+      at(10500, () => {
+        pushHandoff("checkout", "coder", "linter", "Lint 3 files");
+        patchProject("checkout", "coder", { activity: "Writing 2 tests", context: 112 / 200, cost: 0.34 });
+        patchProject("checkout", "linter", {
+          status: "active",
+          activity: "Linting 3 files",
+          context: 13 / 32,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.01,
+          last: { from: "Coder", text: "Lint 3 files" },
+        });
+      });
+
+      at(11500, () => {
+        pushHandoff("checkout", "linter", "coder", "0 lint errors");
+        patchProject("checkout", "linter", {
+          status: "done",
+          activity: "All clean",
+          context: 15 / 32,
+          ended: Date.now(),
+          cost: 0.01,
+        });
+      });
+
+      at(12900, () => {
+        pushHandoff("checkout", "coder", "test-runner", "Run the checkout suite");
+        patchProject("checkout", "coder", { activity: "Waiting on tests", context: 136 / 200, cost: 0.41 });
+        patchProject("checkout", "test-runner", {
+          status: "active",
+          activity: "182/214 passing",
+          context: 37 / 64,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.04,
+          last: { from: "Coder", text: "Run the checkout suite" },
+        });
+      });
+
+      at(14200, () => {
+        pushHandoff("checkout", "test-runner", "coder", "214/214 pass");
+        patchProject("checkout", "test-runner", {
+          status: "done",
+          activity: "All 214 pass",
+          context: 47 / 64,
+          ended: Date.now(),
+          cost: 0.05,
+        });
+        patchProject("checkout", "coder", {
+          activity: "Opening PR #482",
+          context: 166 / 200,
+          cost: 0.49,
+          last: { from: "Test runner", text: "214/214 pass" },
+        });
+      });
+
+      at(15600, () => {
+        pushHandoff("checkout", "coder", "reviewer", "Review PR #482");
+        patchProject("checkout", "coder", {
+          status: "done",
+          activity: "Opened PR #482",
+          context: 172 / 200,
+          ended: Date.now(),
+          cost: 0.52,
+        });
+        patchProject("checkout", "reviewer", {
+          status: "active",
+          activity: "Reading the diff",
+          context: 68 / 200,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.92,
+          last: { from: "Coder", text: "Review PR #482" },
+        });
+      });
+
+      at(18400, () => {
+        pushHandoff("checkout", "reviewer", "docs-writer", "Note the fix for 2.4.1");
+        patchProject("checkout", "reviewer", { activity: "Checking the tests", context: 94 / 200, cost: 1.38 });
+        patchProject("checkout", "docs-writer", {
+          status: "active",
+          activity: "Writing the release note",
+          context: 36 / 128,
+          started: Date.now(),
+          ended: undefined,
+          cost: 0.03,
+          last: { from: "Reviewer", text: "Note the fix for 2.4.1" },
+        });
+      });
+
+      at(19800, () => {
+        pushHandoff("checkout", "docs-writer", "reviewer", "Release note ready");
+        patchProject("checkout", "docs-writer", {
+          status: "done",
+          activity: "Note written",
+          context: 45 / 128,
+          ended: Date.now(),
+          cost: 0.04,
+        });
+        patchProject("checkout", "reviewer", {
+          last: { from: "Docs writer", text: "Release note ready" },
+        });
+      });
+
+      at(20700, () => {
+        pushHandoff("checkout", "reviewer", "lead", "Approved – ready to merge");
+        patchProject("checkout", "reviewer", {
+          status: "done",
+          activity: "Approved PR #482",
+          context: 104 / 200,
+          ended: Date.now(),
+          cost: 1.56,
+        });
+        patchProject("checkout", "lead", {
+          status: "waiting",
+          activity: "Merge PR #482?",
+          context: 66 / 200,
+          ended: Date.now(),
+          cost: 0.99,
+          last: { from: "Reviewer", text: "Approved – ready to merge" },
+        });
+      });
+
+      at(24600, () => {
+        setCycle((c) => c + 1);
+      });
+    } else if (projectId === "launch") {
+      const t0 = Date.now();
+      setTrees((prev) => ({ ...prev, launch: makeLaunchPostCrew(t0) }));
+      setHandoffsMap((prev) => ({ ...prev, launch: [] }));
+
+      at(1200, () => {
+        pushHandoff("launch", "editor", "post-researcher", "What shipped in 2.4?");
+        patchProject("launch", "post-researcher", {
+          status: "active",
+          activity: "Scanning 2.4 changelog",
+          context: 54 / 200,
+          started: Date.now(),
+          cost: 0.16,
+          last: { from: "Editor", text: "What shipped in 2.4?" },
+        });
+      });
+
+      at(4200, () => {
+        pushHandoff("launch", "post-researcher", "editor", "6 features, 14 fixes");
+        patchProject("launch", "post-researcher", {
+          status: "done",
+          activity: "Found 20 changes",
+          context: 96 / 200,
+          ended: Date.now(),
+          cost: 0.29,
+        });
+        patchProject("launch", "editor", {
+          activity: "Assigning draft",
+          context: 42 / 200,
+          last: { from: "Researcher", text: "6 features, 14 fixes" },
+        });
+      });
+
+      at(5800, () => {
+        pushHandoff("launch", "editor", "writer", "Draft from the outline");
+        patchProject("launch", "writer", {
+          status: "active",
+          activity: "Drafting intro & examples",
+          context: 44 / 200,
+          started: Date.now(),
+          cost: 0.13,
+          last: { from: "Editor", text: "Draft from the outline" },
+        });
+      });
+
+      at(8800, () => {
+        pushHandoff("launch", "writer", "fact-checker", "Verify latency figures");
+        patchProject("launch", "fact-checker", {
+          status: "active",
+          activity: "Checking benchmarks",
+          context: 18 / 64,
+          started: Date.now(),
+          cost: 0.02,
+          last: { from: "Writer", text: "Verify latency figures" },
+        });
+      });
+
+      at(10800, () => {
+        pushHandoff("launch", "writer", "seo", "Title and description");
+        patchProject("launch", "fact-checker", {
+          status: "done",
+          activity: "All claims verified",
+          context: 24 / 64,
+          ended: Date.now(),
+          cost: 0.03,
+        });
+        patchProject("launch", "seo", {
+          status: "active",
+          activity: "Writing meta tags",
+          context: 12 / 32,
+          started: Date.now(),
+          cost: 0.01,
+          last: { from: "Writer", text: "Title and description" },
+        });
+      });
+
+      at(13000, () => {
+        pushHandoff("launch", "seo", "writer", "Meta ready");
+        patchProject("launch", "seo", {
+          status: "done",
+          activity: "Meta & slug ready",
+          context: 16 / 32,
+          ended: Date.now(),
+          cost: 0.01,
+        });
+        patchProject("launch", "writer", {
+          status: "done",
+          activity: "Draft ready (820 words)",
+          context: 92 / 200,
+          ended: Date.now(),
+          cost: 0.28,
+        });
+        patchProject("launch", "editor", {
+          status: "waiting",
+          activity: "Publish 2.4 launch post?",
+          context: 58 / 200,
+          ended: Date.now(),
+        });
+      });
+
+      at(17500, () => setCycle((c) => c + 1));
+    } else {
+      const t0 = Date.now();
+      setTrees((prev) => ({ ...prev, postgres: makePostgresCrew(t0) }));
+      setHandoffsMap((prev) => ({ ...prev, postgres: [] }));
+
+      at(1200, () => {
+        pushHandoff("postgres", "pg-lead", "migrator", "Start with the copy");
+        patchProject("postgres", "migrator", {
+          status: "active",
+          activity: "Preparing staging copy",
+          context: 48 / 200,
+          started: Date.now(),
+          cost: 0.14,
+          last: { from: "Lead", text: "Start with the copy" },
+        });
+      });
+
+      at(3800, () => {
+        pushHandoff("postgres", "migrator", "backup", "Snapshot first");
+        patchProject("postgres", "backup", {
+          status: "active",
+          activity: "Taking snapshot #17",
+          context: 10 / 32,
+          started: Date.now(),
+          cost: 0.01,
+          last: { from: "Migrator", text: "Snapshot first" },
+        });
+      });
+
+      at(6200, () => {
+        pushHandoff("postgres", "backup", "migrator", "Snapshot verified");
+        patchProject("postgres", "backup", {
+          status: "done",
+          activity: "Snapshot verified",
+          context: 12 / 32,
+          ended: Date.now(),
+          cost: 0.01,
+        });
+        patchProject("postgres", "migrator", {
+          activity: "Replaying WAL stream",
+          context: 124 / 200,
+          cost: 0.37,
+          last: { from: "Backup", text: "Snapshot verified" },
+        });
+      });
+
+      at(8600, () => {
+        pushHandoff("postgres", "migrator", "verifier", "Compare the tables");
+        patchProject("postgres", "verifier", {
+          status: "active",
+          activity: "Checking 42 tables",
+          context: 22 / 64,
+          started: Date.now(),
+          cost: 0.02,
+          last: { from: "Migrator", text: "Compare the tables" },
+        });
+      });
+
+      at(11500, () => {
+        pushHandoff("postgres", "verifier", "pg-lead", "0 row mismatches");
+        patchProject("postgres", "verifier", {
+          status: "done",
+          activity: "42/42 tables match",
+          context: 28 / 64,
+          ended: Date.now(),
+          cost: 0.03,
+        });
+        patchProject("postgres", "migrator", {
+          status: "done",
+          activity: "Replica synced",
+          context: 142 / 200,
+          ended: Date.now(),
+          cost: 0.43,
+        });
+        patchProject("postgres", "pg-lead", {
+          status: "waiting",
+          activity: "Switch production traffic?",
+          context: 54 / 200,
+          ended: Date.now(),
+          last: { from: "Verifier", text: "0 row mismatches" },
+        });
+      });
+
+      at(16000, () => setCycle((c) => c + 1));
+    }
+
+    return () => {
+      for (const id of timers) window.clearTimeout(id);
+    };
+  }, [autoPlay, projectId, cycle, patchProject, pushHandoff]);
+
+  const projects: CrewProject[] = useMemo(() => {
+    const c1 = countCrewStatus(trees.checkout);
+    const c2 = countCrewStatus(trees.launch);
+    const c3 = countCrewStatus(trees.postgres);
+    return [
+      { id: "checkout", name: "Fix the checkout crash", working: c1.working, needsYou: c1.needsYou },
+      { id: "launch", name: "Write the launch post", working: c2.working, needsYou: c2.needsYou },
+      { id: "postgres", name: "Migrate to Postgres 17", working: c3.working, needsYou: c3.needsYou },
+    ];
+  }, [trees]);
+
+  const handleSteer = useCallback(
+    (agent: CrewAgent, action: CrewAction, message?: string) => {
+      setAutoPlay(false);
+      if (action === "pause") {
+        patchProject(projectId, agent.id, { status: "paused", activity: "Paused by you" });
+      } else if (action === "resume") {
+        patchProject(projectId, agent.id, {
+          status: "active",
+          activity: "Resuming task",
+          started: Date.now(),
+          ended: undefined,
+        });
+      } else if (action === "stop") {
+        patchProject(projectId, agent.id, {
+          status: "idle",
+          activity: "Stopped by you",
+          ended: Date.now(),
+        });
+      } else if (action === "approve") {
+        const nextAct =
+          projectId === "checkout"
+            ? "Merging PR #482"
+            : projectId === "launch"
+              ? "Publishing 2.4 launch post"
+              : "Cutting over to Postgres 17";
+        patchProject(projectId, agent.id, {
+          status: "active",
+          activity: nextAct,
+          started: Date.now(),
+          ended: undefined,
+        });
+      } else if (action === "decline") {
+        patchProject(projectId, agent.id, {
+          status: "paused",
+          activity: "Held for review",
+          ended: Date.now(),
+        });
+      } else if (action === "retry") {
+        patchProject(projectId, agent.id, {
+          status: "active",
+          activity: "Retrying step",
+          started: Date.now(),
+          ended: undefined,
+        });
+      } else if (action === "message" && message) {
+        patchProject(projectId, agent.id, {
+          status: (agent.status === "idle" ? "active" : agent.status) as CrewStatus,
+          activity: message,
+          last: { from: "You", text: message },
+        });
+      }
+    },
+    [projectId, patchProject],
+  );
+
+  return (
+    <div style={{ width: "100%", maxWidth: 760, margin: "0 auto" }}>
+      <m.AgentCrew
+        root={trees[projectId]}
+        handoffs={handoffsMap[projectId]}
+        projects={projects}
+        project={projectId}
+        onProjectChange={(id: string) => {
+          setAutoPlay(true);
+          setProjectId(id as "checkout" | "launch" | "postgres");
+        }}
+        onSteer={handleSteer}
+      />
+    </div>
+  );
 }
 
 const INLINE_DIFF_ORIGINAL =
@@ -2396,6 +3415,8 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "approval-card": (m) => <ApprovalCardDetail m={m} />,
+  "agent-crew": (m) => <AgentCrewDetail m={m} />,
   "inline-diff": (m) => <InlineDiffDetail m={m} />,
   "computer-use": (m) => <ComputerUseDetail m={m} />,
   "ai-answer": (m) => <AIAnswerDetail m={m} />,

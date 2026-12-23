@@ -12,6 +12,30 @@
     ]
   },
   {
+    "slug": "approval-card",
+    "title": "Approval Card",
+    "description": "An agent asks before it acts – risk badge, preview, Approve and Deny with shortcuts, a pausing countdown, and a smooth morph into a resolved row.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "agent-crew",
+    "title": "Agent Crew",
+    "description": "A lead and its sub-agents as one live tree of cards – each card shows what the agent does right now, its context and tools, with handoffs running along the connectors.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "inline-diff",
     "title": "Inline Diff",
     "description": "AI edits to prose shown inline – struck and added words you accept or reject one by one, with keys, a popover and undo.",
