@@ -190,6 +190,309 @@
       "Dark mode built in: switches automatically when an ancestor (usually `<html>`) has the `.dark` class or `data-theme=\"dark\"`"
     ]
   },
+  "agent-steering": {
+    "apis": [
+      {
+        "componentName": "AgentSteering",
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "defaultValue": null,
+            "description": "What the agent is working on, shown as the heading",
+            "required": true
+          },
+          {
+            "name": "agent",
+            "type": "string",
+            "defaultValue": null,
+            "description": "Name of the agent or model, shown under the title",
+            "required": false
+          },
+          {
+            "name": "steps",
+            "type": "SteerStep[]",
+            "defaultValue": null,
+            "description": "The plan: `{ id, title, status?, duration?, startedAt?, notes? }`. `status` is `\"done\"`, `\"active\"` or `\"pending\"`",
+            "required": true
+          },
+          {
+            "name": "queue",
+            "type": "SteerNote[]",
+            "defaultValue": "[]",
+            "description": "Notes waiting for the next step: `{ id, text }`. Move one into a step's `notes` (same `id`, `picked` set) and it glides over",
+            "required": false
+          },
+          {
+            "name": "status",
+            "type": "SteerRunStatus",
+            "defaultValue": "\"running\"",
+            "description": "The run. Clocks tick while running; when done the field closes",
+            "required": false
+          },
+          {
+            "name": "startedAt",
+            "type": "number | Date",
+            "defaultValue": null,
+            "description": "When the run started – the header clock ticks from here",
+            "required": false
+          },
+          {
+            "name": "onQueue",
+            "type": "(text: string) => void",
+            "defaultValue": null,
+            "description": "`↵` in the field: add the note to your queue",
+            "required": false
+          },
+          {
+            "name": "onInterrupt",
+            "type": "(text: string, queuedId?: string) => void",
+            "defaultValue": null,
+            "description": "`⌘↵` (`Ctrl ↵`) in the field, or `\"Now\"` on a queued note. Shows the shortcut hint and the `Now` buttons",
+            "required": false
+          },
+          {
+            "name": "onRemove",
+            "type": "(id: string) => void",
+            "defaultValue": null,
+            "description": "`✕` on a queued note",
+            "required": false
+          },
+          {
+            "name": "onPause",
+            "type": "() => void",
+            "defaultValue": null,
+            "description": "Shows Pause while running",
+            "required": false
+          },
+          {
+            "name": "onResume",
+            "type": "() => void",
+            "defaultValue": null,
+            "description": "Shows Resume while paused",
+            "required": false
+          },
+          {
+            "name": "draft",
+            "type": "string",
+            "defaultValue": null,
+            "description": "Controlled field text, e.g. to prefill a suggestion",
+            "required": false
+          },
+          {
+            "name": "onDraftChange",
+            "type": "(text: string) => void",
+            "defaultValue": null,
+            "description": "Called when the field text changes",
+            "required": false
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "defaultValue": "\"Steer the agent…\"",
+            "description": "Text in the empty field",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "keyboard": [
+      {
+        "keys": [
+          "↵"
+        ],
+        "action": "Queues the note for the next step"
+      },
+      {
+        "keys": [
+          "⌘",
+          "↵"
+        ],
+        "join": "+",
+        "action": "Applies the note to the active step right away (Ctrl ↵ on Windows)"
+      },
+      {
+        "keys": [
+          "Shift",
+          "↵"
+        ],
+        "join": "+",
+        "action": "New line in the note"
+      },
+      {
+        "keys": [
+          "Esc"
+        ],
+        "action": "Clears the field"
+      },
+      {
+        "keys": [
+          "Tab"
+        ],
+        "action": "Moves to Pause, the queued notes' Now and ✕ buttons and the send button"
+      }
+    ],
+    "accessibility": [
+      "The plan is an ordered list labelled \"Plan\"; the active step has aria-current=\"step\"",
+      "Queuing, interrupting and every note the agent picks up are announced in a polite live region",
+      "The field is labelled \"Steer the agent\" and described by the shortcut hint below it",
+      "Icon buttons have labels: Pause, Resume, Remove \"…\", Queue for the next step"
+    ],
+    "motion": [
+      "A note the agent takes in glides from the queue into its step (620 ms) and lights up softly once it lands",
+      "The card's height follows its content, so the queue opening and closing never jumps",
+      "The active step spins and shimmers; done steps pop their check in",
+      "With prefers-reduced-motion everything switches instantly and the shimmer stops"
+    ],
+    "responsive": [
+      "Fills its container up to 460px",
+      "Below 380px the padding gets tighter",
+      "Touch screens get larger buttons",
+      "Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme=\"dark\""
+    ]
+  },
+  "agent-plan": {
+    "apis": [
+      {
+        "componentName": "AgentPlan",
+        "props": [
+          {
+            "name": "steps",
+            "type": "PlanStep[]",
+            "defaultValue": null,
+            "description": "Controlled steps: `{ id, title, detail?, tool?, status?, duration?, error? }`. Pair with `onChange`",
+            "required": false
+          },
+          {
+            "name": "defaultSteps",
+            "type": "PlanStep[]",
+            "defaultValue": "[]",
+            "description": "Initial steps when uncontrolled – edits are kept inside the component",
+            "required": false
+          },
+          {
+            "name": "status",
+            "type": "PlanStatus",
+            "defaultValue": "\"draft\"",
+            "description": "Review and edit, executing, or finished. Editing is only possible in draft",
+            "required": false
+          },
+          {
+            "name": "onChange",
+            "type": "(steps: PlanStep[]) => void",
+            "defaultValue": null,
+            "description": "Every edit during review: rename, remove, reorder, add",
+            "required": false
+          },
+          {
+            "name": "onRun",
+            "type": "(steps: PlanStep[]) => void",
+            "defaultValue": null,
+            "description": "`\"Run plan\"` pressed – gets the steps in their final order. Set status to `\"running\"` here. Also shows `\"Run again\"` in the card's last row once done",
+            "required": false
+          },
+          {
+            "name": "onCancel",
+            "type": "() => void",
+            "defaultValue": null,
+            "description": "Shows a Cancel button next to Run plan",
+            "required": false
+          },
+          {
+            "name": "onRetry",
+            "type": "(stepId: string) => void",
+            "defaultValue": null,
+            "description": "Shows `\"Retry from here\"` under failed steps",
+            "required": false
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "defaultValue": null,
+            "description": "The goal of the plan, shown as the heading and used as the list's label",
+            "required": false
+          },
+          {
+            "name": "estimate",
+            "type": "string",
+            "defaultValue": null,
+            "description": "Estimated run time shown in review, e.g. `\"~2 min\"`",
+            "required": false
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "defaultValue": null,
+            "description": "Extra class on the root",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "keyboard": [
+      {
+        "keys": [
+          "Tab"
+        ],
+        "action": "Moves between steps, their remove buttons, the Add step field and the actions"
+      },
+      {
+        "keys": [
+          "↑",
+          "↓"
+        ],
+        "join": "or",
+        "action": "Moves focus to the previous or next step"
+      },
+      {
+        "keys": [
+          "Alt",
+          "↑",
+          "↓"
+        ],
+        "join": "+",
+        "action": "Moves the focused step up or down"
+      },
+      {
+        "keys": [
+          "Enter"
+        ],
+        "action": "Renames the focused step; Enter again saves. In Add step: adds the step at the end and keeps the field ready for the next one"
+      },
+      {
+        "keys": [
+          "Esc"
+        ],
+        "action": "Cancels a rename"
+      },
+      {
+        "keys": [
+          "Delete"
+        ],
+        "action": "Removes the focused step"
+      }
+    ],
+    "accessibility": [
+      "The steps are an ordered list labelled with the plan's title; each step is focusable in review and describes its shortcuts",
+      "Moves, renames, removals and additions are announced in a polite live region (\"Moved 'Draft the board memo' to position 3 of 5\")",
+      "While running, each step carries its status as text, the active one has aria-current=\"step\", and finished or failed steps are announced",
+      "The drag grip is pointer-only; Alt+arrow keys do the same from the keyboard",
+      "Icon buttons are labelled, focus rings show on keyboard focus only, and the folded-away Add step is inert while running"
+    ],
+    "motion": [
+      "Reordering is live: the dragged step follows the pointer, the others slide aside, and everything settles with a FLIP glide – also for keyboard moves and order changes from props",
+      "Removed steps collapse and the list closes the gap; added steps fade up into place",
+      "Numbers in a hairline ring turn into a ray spinner, then into a white check on a blue fill that draws itself; the progress line fills blue segment by segment",
+      "Add step folds away when the plan starts, and the card's last row swaps its actions for the run's status – a shimmering \"Running · 2 of 5\" with the elapsed time, then \"Done in 14s\"",
+      "With prefers-reduced-motion everything switches instantly and the spinner stands still"
+    ],
+    "responsive": [
+      "Fills its container up to 440px; titles and details wrap, tool chips stay on one line",
+      "Below 400px the footer hint drops away, below 340px gutters tighten – works down to 320px",
+      "On touch screens the grip and remove button are always visible",
+      "Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme=\"dark\""
+    ]
+  },
   "agent-island": {
     "apis": [
       {

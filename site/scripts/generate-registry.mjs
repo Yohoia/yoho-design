@@ -247,6 +247,63 @@ function buildAutoDocs(item, content, apis) {
 
 /** Curated high-detail overrides for featured components (e.g. ChatComposer) */
 const CURATED_DOCS = {
+  "agent-steering": {
+    keyboard: [
+      { keys: ["↵"], action: "Queues the note for the next step" },
+      { keys: ["⌘", "↵"], join: "+", action: "Applies the note to the active step right away (Ctrl ↵ on Windows)" },
+      { keys: ["Shift", "↵"], join: "+", action: "New line in the note" },
+      { keys: ["Esc"], action: "Clears the field" },
+      { keys: ["Tab"], action: "Moves to Pause, the queued notes' Now and ✕ buttons and the send button" },
+    ],
+    accessibility: [
+      'The plan is an ordered list labelled "Plan"; the active step has aria-current="step"',
+      "Queuing, interrupting and every note the agent picks up are announced in a polite live region",
+      'The field is labelled "Steer the agent" and described by the shortcut hint below it',
+      'Icon buttons have labels: Pause, Resume, Remove "…", Queue for the next step',
+    ],
+    motion: [
+      "A note the agent takes in glides from the queue into its step (620 ms) and lights up softly once it lands",
+      "The card's height follows its content, so the queue opening and closing never jumps",
+      "The active step spins and shimmers; done steps pop their check in",
+      "With prefers-reduced-motion everything switches instantly and the shimmer stops",
+    ],
+    responsive: [
+      "Fills its container up to 460px",
+      "Below 380px the padding gets tighter",
+      "Touch screens get larger buttons",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
+  "agent-plan": {
+    keyboard: [
+      { keys: ["Tab"], action: "Moves between steps, their remove buttons, the Add step field and the actions" },
+      { keys: ["↑", "↓"], join: "or", action: "Moves focus to the previous or next step" },
+      { keys: ["Alt", "↑", "↓"], join: "+", action: "Moves the focused step up or down" },
+      { keys: ["Enter"], action: "Renames the focused step; Enter again saves. In Add step: adds the step at the end and keeps the field ready for the next one" },
+      { keys: ["Esc"], action: "Cancels a rename" },
+      { keys: ["Delete"], action: "Removes the focused step" },
+    ],
+    accessibility: [
+      "The steps are an ordered list labelled with the plan's title; each step is focusable in review and describes its shortcuts",
+      'Moves, renames, removals and additions are announced in a polite live region ("Moved \'Draft the board memo\' to position 3 of 5")',
+      'While running, each step carries its status as text, the active one has aria-current="step", and finished or failed steps are announced',
+      "The drag grip is pointer-only; Alt+arrow keys do the same from the keyboard",
+      "Icon buttons are labelled, focus rings show on keyboard focus only, and the folded-away Add step is inert while running",
+    ],
+    motion: [
+      "Reordering is live: the dragged step follows the pointer, the others slide aside, and everything settles with a FLIP glide – also for keyboard moves and order changes from props",
+      "Removed steps collapse and the list closes the gap; added steps fade up into place",
+      "Numbers in a hairline ring turn into a ray spinner, then into a white check on a blue fill that draws itself; the progress line fills blue segment by segment",
+      'Add step folds away when the plan starts, and the card\'s last row swaps its actions for the run\'s status – a shimmering "Running · 2 of 5" with the elapsed time, then "Done in 14s"',
+      "With prefers-reduced-motion everything switches instantly and the spinner stands still",
+    ],
+    responsive: [
+      "Fills its container up to 440px; titles and details wrap, tool chips stay on one line",
+      "Below 400px the footer hint drops away, below 340px gutters tighten – works down to 320px",
+      "On touch screens the grip and remove button are always visible",
+      'Dark mode built in: switches when an ancestor (usually <html>) has the class dark or data-theme="dark"',
+    ],
+  },
   "agent-island": {
     extraProps: [
       {

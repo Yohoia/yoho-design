@@ -12,6 +12,30 @@
     ]
   },
   {
+    "slug": "agent-steering",
+    "title": "Agent Steering",
+    "description": "Steer an agent while it works – queue a note for the next step and watch it glide into the plan when the agent picks it up, or interrupt right away.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
+    "slug": "agent-plan",
+    "title": "Agent Plan",
+    "description": "An agent's step-by-step plan to review before it runs – rename, drag to reorder, remove or add steps, then watch each one run with live timers and retry from a failed step.",
+    "group": "agents",
+    "category": "Agent UI",
+    "folder": "components",
+    "variants": [
+      "clean",
+      "classic"
+    ]
+  },
+  {
     "slug": "agent-island",
     "title": "Agent Island",
     "description": "What an agent is doing right now as a small pill that changes shape with every step and opens into a panel with the last steps, Pause and Stop.",

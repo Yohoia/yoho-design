@@ -2212,6 +2212,8 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .footer-col a:hover { color: var(--ink); }
 
 /* ---------- Native Demo Sizing ---------- */
+.detail-stage .component-demo[data-demo=agent-steering] { display: flex; justify-content: center; max-width: 480px; }
+.detail-stage .component-demo[data-demo=agent-plan] { display: flex; justify-content: center; max-width: 480px; }
 .detail-stage .component-demo[data-demo=agent-island] { display: flex; justify-content: center; align-items: center; max-width: 400px; min-height: 240px; }
 .detail-stage .component-demo[data-demo=agent-group] { display: flex; justify-content: center; align-items: center; max-width: 400px; min-height: 340px; }
 .detail-stage .component-demo[data-demo=agent-checkpoints] { max-width: 520px; }
@@ -2246,6 +2248,8 @@ body:has(.docs-shell) { background: var(--home-bg); }
 .detail-stage .component-demo[data-demo=button] .demo-example-section .demo-row > button { zoom: 1.15; }
 
 .card-preview .component-demo-gallery { --gallery-width: 360px; width: var(--gallery-width); max-width: none; min-width: 0; }
+.card-preview .component-demo-gallery[data-demo=agent-steering] { --gallery-width: 460px; display: flex; justify-content: center; }
+.card-preview .component-demo-gallery[data-demo=agent-plan] { --gallery-width: 440px; display: flex; justify-content: center; }
 .card-preview .component-demo-gallery[data-demo=agent-island] { --gallery-width: 360px; display: flex; justify-content: center; }
 .card-preview .component-demo-gallery[data-demo=agent-group] { --gallery-width: 360px; display: flex; justify-content: center; }
 .card-preview .component-demo-gallery[data-demo=agent-checkpoints] { --gallery-width: 480px; }

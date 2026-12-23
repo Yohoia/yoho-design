@@ -10,6 +10,8 @@ import type { AgentTask } from "../../components/agent-inbox-clean";
 import type { Checkpoint } from "../../components/agent-checkpoints-clean";
 import type { GroupAgent, GroupMessage } from "../../components/agent-group-clean";
 import type { IslandStatus, IslandStep } from "../../components/agent-island-clean";
+import type { PlanStatus, PlanStep } from "../../components/agent-plan-clean";
+import type { SteerNote, SteerRunStatus, SteerStep } from "../../components/agent-steering-clean";
 
 // Each independently loaded library file exposes its own component API. These examples
 // are shared by the Clean and Classic versions of the same component.
@@ -56,6 +58,8 @@ function TickerDemo({ m }: { m: DemoModule }) {
 
 export const demos: Record<string, Demo> = {
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
+  "agent-steering": (m) => <AgentSteeringGallery m={m} />,
+  "agent-plan": (m) => <AgentPlanGallery m={m} />,
   "agent-island": (m) => <AgentIslandGallery m={m} />,
   "agent-group": (m) => <AgentGroupGallery m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsGallery m={m} />,
@@ -274,6 +278,436 @@ function createGroupAgents(states: Record<string, "queued" | "working" | "done">
     { id: "perplexity", name: "Perplexity", logo: <PerplexityGroupLogo />, task: "Cite the sources", state: states.perplexity ?? "queued" },
     { id: "mistral", name: "Mistral", logo: <MistralGroupLogo />, task: "Translate to German", state: states.mistral ?? "queued" },
   ];
+}
+
+function createSteeringSeed(now: number): SteerStep[] {
+  return [
+    { id: "schema", title: "Read schema and 14 migrations", status: "done", duration: 1400 },
+    { id: "plan", title: "Plan the split into accounts and profiles", status: "active", startedAt: now - 2100 },
+    { id: "migrate", title: "Write migration 0042_split_users", status: "pending" },
+    { id: "dryrun", title: "Dry run on staging", status: "pending" },
+    { id: "pr", title: "Open a pull request for review", status: "pending" },
+  ];
+}
+
+function AgentSteeringGallery({ m }: { m: DemoModule }) {
+  const [mountTime] = useState(() => Date.now());
+  const [steerSteps, setSteerSteps] = useState<SteerStep[]>(() => createSteeringSeed(mountTime));
+  const [steerQueue, setSteerQueue] = useState<SteerNote[]>([
+    { id: "g1", text: "Use Postgres 16 syntax – prod isn't on 17 yet" },
+  ]);
+  const [steerStatus, setSteerStatus] = useState<SteerRunStatus>("running");
+
+  return (
+    <m.AgentSteering
+      title="Migrate users table"
+      agent="Opus 5.5"
+      steps={steerSteps}
+      queue={steerQueue}
+      status={steerStatus}
+      startedAt={mountTime - 129_000}
+      onQueue={(text: string) =>
+        setSteerQueue((q) => [...q, { id: `gq-${Date.now()}`, text }])
+      }
+      onInterrupt={(text: string, queuedId?: string) => {
+        const noteId = queuedId ?? `gi-${Date.now()}`;
+        if (queuedId) setSteerQueue((q) => q.filter((n) => n.id !== queuedId));
+        setSteerSteps((prev) =>
+          prev.map((s) =>
+            s.status === "active"
+              ? { ...s, startedAt: Date.now(), notes: [...(s.notes ?? []), { id: noteId, text, picked: "now" }] }
+              : s,
+          ),
+        );
+      }}
+      onRemove={(id: string) => setSteerQueue((q) => q.filter((n) => n.id !== id))}
+      onPause={() => setSteerStatus("paused")}
+      onResume={() => setSteerStatus("running")}
+    />
+  );
+}
+
+function AgentSteeringDetail({ m }: { m: DemoModule }) {
+  const [mountTime] = useState(() => Date.now());
+  const [steerSteps, setSteerSteps] = useState<SteerStep[]>(() => createSteeringSeed(mountTime));
+  const [steerQueue, setSteerQueue] = useState<SteerNote[]>([]);
+  const [steerStatus, setSteerStatus] = useState<SteerRunStatus>("running");
+  const [draft, setDraft] = useState("");
+  const [autoPlay, setAutoPlay] = useState(true);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  };
+
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
+  const stopAutoPlay = () => {
+    if (autoPlay) {
+      setAutoPlay(false);
+      clearTimers();
+    }
+  };
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const note1 = "Use Postgres 16 syntax – prod isn't on 17 yet";
+    const note2 = "Keep the old users view for a week";
+
+    const typeText = (text: string, startMs: number, stepMs: number, onDone: () => void) => {
+      for (let i = 1; i <= text.length; i++) {
+        schedule(() => setDraft(text.slice(0, i)), startMs + i * stepMs);
+      }
+      schedule(() => {
+        setDraft("");
+        onDone();
+      }, startMs + text.length * stepMs + 220);
+    };
+
+    // 1. Auto-type & queue note 1 around 1.4s -> queued at ~3.0s
+    typeText(note1, 1400, 32, () => {
+      setSteerQueue([{ id: "n1", text: note1 }]);
+    });
+
+    // 2. Step 2 completes, Step 3 activates & picks up note 1 (glides into Step 3!)
+    schedule(() => {
+      const now = Date.now();
+      setSteerQueue((q) => q.filter((n) => n.id !== "n1"));
+      setSteerSteps((prev) =>
+        prev.map((s) => {
+          if (s.id === "plan") return { ...s, status: "done", duration: 4600 };
+          if (s.id === "migrate") {
+            return {
+              ...s,
+              title: "Write migration 0042 for Postgres 16",
+              status: "active",
+              startedAt: now,
+              notes: [{ id: "n1", text: note1, picked: "next" }],
+            };
+          }
+          return s;
+        }),
+      );
+    }, 4800);
+
+    // 3. Auto-type & queue note 2 around 6.0s -> queued at ~7.4s
+    typeText(note2, 6000, 34, () => {
+      setSteerQueue((q) => [...q, { id: "n2", text: note2 }]);
+    });
+
+    // 4. Auto-interrupt Step 3 with note 2 at ~8.6s
+    schedule(() => {
+      const now = Date.now();
+      setSteerQueue((q) => q.filter((n) => n.id !== "n2"));
+      setSteerSteps((prev) =>
+        prev.map((s) =>
+          s.id === "migrate"
+            ? {
+                ...s,
+                startedAt: now,
+                notes: [...(s.notes ?? []), { id: "n2", text: note2, picked: "now" }],
+              }
+            : s,
+        ),
+      );
+    }, 8600);
+
+    // 5. Step 3 completes -> Step 4 active
+    schedule(() => {
+      const now = Date.now();
+      setSteerSteps((prev) =>
+        prev.map((s) => {
+          if (s.id === "migrate") return { ...s, status: "done", duration: 5200 };
+          if (s.id === "dryrun") return { ...s, status: "active", startedAt: now };
+          return s;
+        }),
+      );
+    }, 10800);
+
+    // 6. Step 4 completes -> Step 5 active
+    schedule(() => {
+      const now = Date.now();
+      setSteerSteps((prev) =>
+        prev.map((s) => {
+          if (s.id === "dryrun") return { ...s, status: "done", duration: 2600 };
+          if (s.id === "pr") return { ...s, status: "active", startedAt: now };
+          return s;
+        }),
+      );
+    }, 12600);
+
+    // 7. Step 5 completes -> run settles at done
+    schedule(() => {
+      setSteerSteps((prev) =>
+        prev.map((s) => (s.id === "pr" ? { ...s, status: "done", duration: 1800 } : s)),
+      );
+      setSteerStatus("done");
+    }, 14200);
+
+    return () => clearTimers();
+  }, [autoPlay]);
+
+  return (
+    <div
+      style={{ width: "100%", display: "flex", justifyContent: "center" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+      onInputCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+    >
+      <m.AgentSteering
+        title="Migrate users table"
+        agent="Opus 5.5"
+        steps={steerSteps}
+        queue={steerQueue}
+        status={steerStatus}
+        startedAt={mountTime - 126_000}
+        draft={draft}
+        onDraftChange={(text: string) => {
+          setDraft(text);
+        }}
+        onQueue={(text: string) => {
+          stopAutoPlay();
+          setSteerQueue((q) => [...q, { id: `q-${Date.now()}`, text }]);
+        }}
+        onInterrupt={(text: string, queuedId?: string) => {
+          stopAutoPlay();
+          const noteId = queuedId ?? `i-${Date.now()}`;
+          if (queuedId) {
+            setSteerQueue((q) => q.filter((n) => n.id !== queuedId));
+          }
+          const now = Date.now();
+          setSteerSteps((prev) =>
+            prev.map((s) =>
+              s.status === "active"
+                ? {
+                    ...s,
+                    startedAt: now,
+                    notes: [...(s.notes ?? []), { id: noteId, text, picked: "now" }],
+                  }
+                : s,
+            ),
+          );
+        }}
+        onRemove={(id: string) => {
+          stopAutoPlay();
+          setSteerQueue((q) => q.filter((n) => n.id !== id));
+        }}
+        onPause={() => {
+          stopAutoPlay();
+          setSteerStatus("paused");
+        }}
+        onResume={() => {
+          stopAutoPlay();
+          setSteerStatus("running");
+        }}
+      />
+    </div>
+  );
+}
+
+const AGENT_PLAN_SEED: PlanStep[] = [
+  { id: "revenue", title: "Pull Q3 revenue and ARR", detail: "Monthly revenue, ARR and net retention", tool: "stripe.query" },
+  { id: "launches", title: "Summarize product launches", detail: "Shipped projects and adoption", tool: "linear.search" },
+  { id: "slides", title: "Build the KPI slides", detail: "Six charts in the board template", tool: "slides.create" },
+  { id: "memo", title: "Draft the board memo", detail: "One page, wins, risks and asks", tool: "docs.write" },
+  { id: "email", title: "Send the draft to Maya for review", tool: "gmail.draft" },
+];
+
+function AgentPlanGallery({ m }: { m: DemoModule }) {
+  const [planSteps, setPlanSteps] = useState<PlanStep[]>(AGENT_PLAN_SEED);
+  return (
+    <m.AgentPlan
+      title="Prepare the Q3 board update"
+      estimate="~2 min"
+      steps={planSteps}
+      onChange={setPlanSteps}
+      onRun={() => {}}
+      onCancel={() => {}}
+    />
+  );
+}
+
+function AgentPlanDetail({ m }: { m: DemoModule }) {
+  const [planSteps, setPlanSteps] = useState<PlanStep[]>(AGENT_PLAN_SEED);
+  const [planStatus, setPlanStatus] = useState<PlanStatus>("draft");
+  const [autoPlay, setAutoPlay] = useState(true);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  };
+
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
+  const runSequence = (sourceSteps: PlanStep[], startIndex: number, failOnceOnId: string | null) => {
+    clearTimers();
+    const durations = [1300, 1100, 1300, 1400, 900];
+    setPlanStatus("running");
+    setPlanSteps(
+      sourceSteps.map((s, i) =>
+        i < startIndex
+          ? s
+          : {
+              ...s,
+              status: i === startIndex ? "active" : "pending",
+              duration: undefined,
+              error: undefined,
+            },
+      ),
+    );
+
+    let cursor = 0;
+    for (let i = startIndex; i < sourceSteps.length; i++) {
+      const step = sourceSteps[i];
+      const stepDur = durations[i % durations.length] ?? 1200;
+
+      if (i > startIndex) {
+        const startAt = cursor;
+        schedule(() => {
+          setPlanSteps((prev) =>
+            prev.map((s, idx) => (idx === i ? { ...s, status: "active", error: undefined } : s)),
+          );
+        }, startAt);
+      }
+
+      if (failOnceOnId && step.id === failOnceOnId) {
+        const failAt = cursor + 1100;
+        schedule(() => {
+          setPlanSteps((prev) =>
+            prev.map((s) =>
+              s.id === step.id
+                ? { ...s, status: "failed", duration: 1100, error: "Slides API timed out after 30s" }
+                : s,
+            ),
+          );
+        }, failAt);
+        return failAt;
+      }
+
+      cursor += stepDur;
+      const doneAt = cursor;
+      const isFinal = i === sourceSteps.length - 1;
+      schedule(() => {
+        setPlanSteps((prev) =>
+          prev.map((s, idx) => (idx === i ? { ...s, status: "done", duration: stepDur } : s)),
+        );
+        if (isFinal) {
+          setPlanStatus("done");
+        }
+      }, doneAt);
+    }
+    return cursor;
+  };
+
+  // Initial showcase choreography: draft -> auto-reorder memo before slides -> run -> fail on slides -> auto-retry -> settle done
+  useEffect(() => {
+    if (!autoPlay) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const reordered: PlanStep[] = [
+      AGENT_PLAN_SEED[0],
+      AGENT_PLAN_SEED[1],
+      AGENT_PLAN_SEED[3],
+      AGENT_PLAN_SEED[2],
+      AGENT_PLAN_SEED[4],
+    ];
+
+    schedule(() => {
+      setPlanSteps(reordered);
+    }, 2000);
+
+    schedule(() => {
+      const failOffset = runSequence(reordered, 0, "slides");
+      schedule(() => {
+        const slidesIdx = reordered.findIndex((s) => s.id === "slides");
+        if (slidesIdx !== -1) {
+          const updated: PlanStep[] = reordered.map((s, idx) =>
+            idx < slidesIdx
+              ? { ...s, status: "done", duration: [1300, 1100, 1300][idx] ?? 1200 }
+              : { ...s, status: "pending", duration: undefined, error: undefined },
+          );
+          runSequence(updated, slidesIdx, null);
+        }
+      }, failOffset + 1300);
+    }, 3100);
+
+    return () => clearTimers();
+  }, [autoPlay]);
+
+  const stopAutoPlay = () => {
+    if (autoPlay) {
+      setAutoPlay(false);
+      clearTimers();
+    }
+  };
+
+  return (
+    <div
+      style={{ width: "100%", display: "flex", justifyContent: "center" }}
+      onPointerDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+      onKeyDownCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+      onInputCapture={(e) => {
+        if (e.nativeEvent.isTrusted) stopAutoPlay();
+      }}
+    >
+      <m.AgentPlan
+        title="Prepare the Q3 board update"
+        estimate="~2 min"
+        steps={planSteps}
+        status={planStatus}
+        onChange={(next: PlanStep[]) => {
+          stopAutoPlay();
+          setPlanSteps(next);
+        }}
+        onRun={(finalSteps: PlanStep[]) => {
+          stopAutoPlay();
+          const cleaned = finalSteps.map((s) => ({
+            ...s,
+            status: "pending" as const,
+            duration: undefined,
+            error: undefined,
+          }));
+          runSequence(cleaned, 0, null);
+        }}
+        onCancel={() => {
+          stopAutoPlay();
+          clearTimers();
+          setPlanStatus("draft");
+          setPlanSteps(AGENT_PLAN_SEED);
+        }}
+        onRetry={(stepId: string) => {
+          stopAutoPlay();
+          const idx = planSteps.findIndex((s) => s.id === stepId);
+          if (idx === -1) return;
+          runSequence(planSteps, idx, null);
+        }}
+      />
+    </div>
+  );
 }
 
 const ISLAND_AGENT = { id: "lumen", name: "Lumen" };
@@ -1081,6 +1515,8 @@ function ChatComposerDetail({ m }: { m: DemoModule }) {
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "agent-steering": (m) => <AgentSteeringDetail m={m} />,
+  "agent-plan": (m) => <AgentPlanDetail m={m} />,
   "agent-island": (m) => <AgentIslandDetail m={m} />,
   "agent-group": (m) => <AgentGroupDetail m={m} />,
   "agent-checkpoints": (m) => <AgentCheckpointsDetail m={m} />,
