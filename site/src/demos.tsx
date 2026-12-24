@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Add01Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Copy01Icon, Folder01Icon,
   Search01Icon, SparklesIcon, Settings01Icon, File01Icon, Globe02Icon,
@@ -65,6 +66,7 @@ function TickerDemo({ m }: { m: DemoModule }) {
 }
 
 export const demos: Record<string, Demo> = {
+  "assistant-home": (m) => <AssistantHomeStage m={m} />,
   "setup-guide": (m) => <SetupGuideGallery m={m} />,
   "tool-call-card": (m) => <Stack><m.ToolCallCard name="search_web" summary="Found 12 relevant sources" status="success" duration={1240} args={{ query: "AI agent design patterns" }} result={{ sources: 12, relevant: true }} /><m.ToolCallCard name="read_document" summary="Analyzing the report" status="running" args={{ file: "research-notes.pdf" }} /></Stack>,
   "context-compaction": (m) => <ContextCompactionGallery m={m} />,
@@ -3970,9 +3972,69 @@ function SetupGuideDetail({ m }: { m: DemoModule }) {
   );
 }
 
+function ScreenStageFrame({ children }: { children: ReactNode }) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.62);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setScale(w / 1440);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={stageRef} className="screen-stage" style={{ aspectRatio: "1440 / 900" }}>
+      <div
+        className="screen-stage__canvas"
+        style={{ width: 1440, height: 900, transform: `scale(${scale})` }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function AssistantHomeStage({ m }: { m: DemoModule }) {
+  const [search] = useSearchParams();
+  const loading = search.get("data") === "loading";
+  const layout = search.get("layout") === "flat" ? "flat" : "inset";
+  return (
+    <div style={{ width: "100%", height: "100%" }}>
+      <m.AssistantHome workspace="yoho" loading={loading} layout={layout} />
+    </div>
+  );
+}
+
+function AssistantHomeGallery({ m }: { m: DemoModule }) {
+  return (
+    <div style={{ width: 1440, height: 900, pointerEvents: "none" }}>
+      <m.AssistantHome workspace="yoho" />
+    </div>
+  );
+}
+
+function AssistantHomeDetail({ m }: { m: DemoModule }) {
+  const [search] = useSearchParams();
+  const loading = search.get("data") === "loading";
+  const layout = search.get("layout") === "flat" ? "flat" : "inset";
+  return (
+    <ScreenStageFrame>
+      <m.AssistantHome workspace="yoho" loading={loading} layout={layout} />
+    </ScreenStageFrame>
+  );
+}
+
 /** The full-size detail view demonstrates additional source-supported states when useful.
  * Compact catalog and homepage previews keep their smaller, representative examples. */
 export const detailedDemos: Partial<Record<string, Demo>> = {
+  "assistant-home": (m) => <AssistantHomeDetail m={m} />,
   "setup-guide": (m) => <SetupGuideDetail m={m} />,
   "context-compaction": (m) => <ContextCompactionDetail m={m} />,
   "approval-gates": (m) => <ApprovalGatesDetail m={m} />,
@@ -4004,6 +4066,7 @@ export const detailedDemos: Partial<Record<string, Demo>> = {
 
 /** Gallery-specific examples keep their layout compact while retaining live behavior. */
 export const galleryDemos: Partial<Record<string, Demo>> = {
+  "assistant-home": (m) => <AssistantHomeGallery m={m} />,
   "color-picker": (m) => <m.ColorPickerPanel defaultValue="#1d93d2" presets={["#1d93d2", "#4376d0", "#e2a043", "#ca6a66", "#292929"]} />,
   "thinking-loader": (m) => <m.ThinkingLoader phases={["Thinking…", "Reviewing sources…", "Preparing response…"]} loop />,
   "badge": (m) => <div className="demo-badge-board"><div className="demo-badge-title">Agent runs <m.Badge count={5} /></div>{[{ name: "Research project", tone: "info", label: "Running" }, { name: "Review draft", tone: "warning", label: "Review" }, { name: "Summarize notes", tone: "success", label: "Complete" }, { name: "Import documents", tone: "danger", label: "Failed" }, { name: "Schedule report", tone: "neutral", label: "Idle" }].map(run => <div className="demo-badge-row" key={run.name}><span>{run.name}</span><m.Badge tone={run.tone} live={run.tone === "info"}>{run.label}</m.Badge></div>)}</div>,

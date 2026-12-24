@@ -2,7 +2,7 @@ import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode
 import { type CatalogItem, type Variant, sourcePath } from "./catalog";
 import { demos, detailedDemos, galleryDemos, type DemoModule } from "./demos";
 
-const modules = import.meta.glob<DemoModule>(["../../components/*.tsx", "../../blocks/*.tsx", "../../illustrations/*.tsx", "../../motion/*.tsx"]);
+const modules = import.meta.glob<DemoModule>(["../../components/*.tsx", "../../screens/*.tsx", "../../blocks/*.tsx", "../../illustrations/*.tsx", "../../motion/*.tsx"]);
 const cache = new Map<string, Promise<DemoModule>>();
 
 function load(path: string) {

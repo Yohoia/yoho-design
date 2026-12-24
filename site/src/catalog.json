@@ -804,6 +804,17 @@
     ]
   },
   {
+    "slug": "assistant-home",
+    "title": "AI Chat / Start",
+    "description": "AI assistant start page: greeting, prompt box with tools, connected apps and suggestions.",
+    "group": "screens",
+    "category": "Screens",
+    "folder": "screens",
+    "variants": [
+      "default"
+    ]
+  },
+  {
     "slug": "logo-marquee",
     "title": "Logo Marquee",
     "description": "Display a smoothly scrolling collection of brand marks.",

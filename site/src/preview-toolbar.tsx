@@ -8,6 +8,11 @@ export type PreviewToolbarProps = {
   tab: "preview" | "source";
   onTabChange: (t: "preview" | "source") => void;
   source: string;
+  screenData?: "sample" | "loading";
+  onScreenDataChange?: (v: "sample" | "loading") => void;
+  screenLayout?: "inset" | "flat";
+  onScreenLayoutChange?: (v: "inset" | "flat") => void;
+  onOpenFullscreen?: () => void;
 };
 
 export function PreviewToolbar({
@@ -17,24 +22,29 @@ export function PreviewToolbar({
   tab,
   onTabChange,
   source,
+  screenData = "sample",
+  onScreenDataChange,
+  screenLayout = "inset",
+  onScreenLayoutChange,
+  onOpenFullscreen,
 }: PreviewToolbarProps) {
-  const [styleOpen, setStyleOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<"style" | "data" | "layout" | null>(null);
   const [copied, setCopied] = useState(false);
-  const styleRef = useRef<HTMLDivElement>(null);
+  const menusRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
 
   const name = fileName(item, variant);
   const installCmd = `npx shadcn@latest add ${siteOrigin}/r/${name}.json`;
 
   useEffect(() => {
-    if (!styleOpen) return;
+    if (!openMenu) return;
     function onPointerDown(e: MouseEvent) {
-      if (styleRef.current && !styleRef.current.contains(e.target as Node)) {
-        setStyleOpen(false);
+      if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
       }
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setStyleOpen(false);
+      if (e.key === "Escape") setOpenMenu(null);
     }
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -42,7 +52,7 @@ export function PreviewToolbar({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [styleOpen]);
+  }, [openMenu]);
 
   useEffect(() => {
     return () => {
@@ -89,25 +99,119 @@ export function PreviewToolbar({
         </button>
       </div>
 
-      {/* Right: Style dropdown + Copy */}
-      <div className="preview-bar-end">
+      {/* Right: Screen controls or Style dropdown + Copy */}
+      <div className="preview-bar-end" ref={menusRef}>
+        {tab === "preview" && item.folder === "screens" && (
+          <>
+            {onScreenDataChange && (
+              <div className="style-picker">
+                <button
+                  type="button"
+                  className="style-picker-trigger"
+                  aria-haspopup="menu"
+                  aria-expanded={openMenu === "data"}
+                  data-open={openMenu === "data" || undefined}
+                  onClick={() => setOpenMenu(openMenu === "data" ? null : "data")}
+                >
+                  <DataIcon />
+                  <span className="style-picker-name">Data</span>
+                  <span className="style-picker-value">{screenData === "loading" ? "Loading" : "Sample"}</span>
+                  <ChevronDownIcon open={openMenu === "data"} />
+                </button>
+                {openMenu === "data" && (
+                  <div className="style-picker-pop" role="menu" aria-label="Data">
+                    <div className="style-picker-head">Data</div>
+                    {(["sample", "loading"] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={screenData === opt}
+                        className="style-picker-opt"
+                        onClick={() => {
+                          onScreenDataChange(opt);
+                          setOpenMenu(null);
+                        }}
+                      >
+                        <span>{opt === "sample" ? "Sample" : "Loading"}</span>
+                        {screenData === opt && <CheckIcon />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {onScreenLayoutChange && (
+              <div className="style-picker">
+                <button
+                  type="button"
+                  className="style-picker-trigger"
+                  aria-haspopup="menu"
+                  aria-expanded={openMenu === "layout"}
+                  data-open={openMenu === "layout" || undefined}
+                  onClick={() => setOpenMenu(openMenu === "layout" ? null : "layout")}
+                >
+                  <LayoutIcon />
+                  <span className="style-picker-name">Layout</span>
+                  <span className="style-picker-value">{screenLayout === "flat" ? "Flat" : "Inset"}</span>
+                  <ChevronDownIcon open={openMenu === "layout"} />
+                </button>
+                {openMenu === "layout" && (
+                  <div className="style-picker-pop" role="menu" aria-label="Layout">
+                    <div className="style-picker-head">Layout</div>
+                    {(["inset", "flat"] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={screenLayout === opt}
+                        className="style-picker-opt"
+                        onClick={() => {
+                          onScreenLayoutChange(opt);
+                          setOpenMenu(null);
+                        }}
+                      >
+                        <span>{opt === "inset" ? "Inset" : "Flat"}</span>
+                        {screenLayout === opt && <CheckIcon />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {onOpenFullscreen && (
+              <button
+                type="button"
+                className="style-picker-trigger"
+                aria-label="Open full screen"
+                title="Open full screen"
+                onClick={onOpenFullscreen}
+              >
+                <ExpandIcon />
+              </button>
+            )}
+          </>
+        )}
+
         {tab === "preview" && hasMultipleStyles && (
-          <div className="style-picker" ref={styleRef}>
+          <div className="style-picker">
             <button
               type="button"
               className="style-picker-trigger"
               aria-haspopup="menu"
-              aria-expanded={styleOpen}
-              data-open={styleOpen || undefined}
-              onClick={() => setStyleOpen((o) => !o)}
+              aria-expanded={openMenu === "style"}
+              data-open={openMenu === "style" || undefined}
+              onClick={() => setOpenMenu(openMenu === "style" ? null : "style")}
             >
               <PaletteIcon />
               <span className="style-picker-name">Style</span>
               <span className="style-picker-value">{variant === "clean" ? "Clean" : "Classic"}</span>
-              <ChevronDownIcon open={styleOpen} />
+              <ChevronDownIcon open={openMenu === "style"} />
             </button>
 
-            {styleOpen && (
+            {openMenu === "style" && (
               <div className="style-picker-pop" role="menu" aria-label="Style">
                 <div className="style-picker-head">Style</div>
                 {item.variants.includes("classic") && (
@@ -118,7 +222,7 @@ export function PreviewToolbar({
                     className="style-picker-opt"
                     onClick={() => {
                       onVariantChange("classic");
-                      setStyleOpen(false);
+                      setOpenMenu(null);
                     }}
                   >
                     <ClassicIcon />
@@ -134,7 +238,7 @@ export function PreviewToolbar({
                     className="style-picker-opt"
                     onClick={() => {
                       onVariantChange("clean");
-                      setStyleOpen(false);
+                      setOpenMenu(null);
                     }}
                   >
                     <CleanIcon />
@@ -232,6 +336,33 @@ function CheckIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function DataIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="6" rx="1.5" />
+      <rect x="3" y="14" width="18" height="6" rx="1.5" />
+      <path d="M7 7h.01M7 17h.01" />
+    </svg>
+  );
+}
+
+function LayoutIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <path d="M9 4v16" />
+    </svg>
+  );
+}
+
+function ExpandIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7" />
     </svg>
   );
 }

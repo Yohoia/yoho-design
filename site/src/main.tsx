@@ -6,7 +6,7 @@ import {
   ArrowRight01Icon, ArrowUpRight01Icon, Search01Icon, Moon02Icon, Sun03Icon,
   Menu01Icon, Cancel01Icon, Copy01Icon, Tick01Icon, Download01Icon,
   GridViewIcon, SparklesIcon, Message01Icon, Layers01Icon, TextAlignLeftIcon, Compass01Icon,
-  Notification01Icon, PackageIcon, Image01Icon, WorkflowSquare01Icon, CodeIcon,
+  Notification01Icon, BrowserIcon, PackageIcon, Image01Icon, WorkflowSquare01Icon, CodeIcon,
 } from "@hugeicons/core-free-icons";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -23,7 +23,7 @@ import { ComponentDocs } from "./component-docs";
 import "./styles.css";
 
 const Icon = ({ name, size = 18 }: { name: typeof Search01Icon; size?: number }) => <HugeiconsIcon icon={name} size={size} strokeWidth={1.7} />;
-const categoryIcons: Record<string, typeof Search01Icon> = { agents: SparklesIcon, chat: Message01Icon, foundations: Layers01Icon, inputs: TextAlignLeftIcon, navigation: Compass01Icon, feedback: Notification01Icon, blocks: PackageIcon, illustrations: Image01Icon, motion: WorkflowSquare01Icon };
+const categoryIcons: Record<string, typeof Search01Icon> = { agents: SparklesIcon, chat: Message01Icon, foundations: Layers01Icon, inputs: TextAlignLeftIcon, navigation: Compass01Icon, feedback: Notification01Icon, screens: BrowserIcon, blocks: PackageIcon, illustrations: Image01Icon, motion: WorkflowSquare01Icon };
 
 function Brand() {
   return (
@@ -472,17 +472,32 @@ function ComponentDetail({ item }: { item: CatalogItem }) {
   const [search, setSearch] = useSearchParams();
   const requested = search.get("style") as Variant | null;
   const variant = requested && item.variants.includes(requested) ? requested : item.variants[0];
+  const screenData = search.get("data") === "loading" ? "loading" : "sample";
+  const screenLayout = search.get("layout") === "flat" ? "flat" : "inset";
+  const [fullscreen, setFullscreen] = useState(false);
   const [tab, setTab] = useState<"preview" | "source">("preview");
   const [source, setSource] = useState("");
   const [sourceError, setSourceError] = useState(false);
   const name = fileName(item, variant);
   const command = `npx shadcn@latest add ${siteOrigin}/r/${name}.json`;
   useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setFullscreen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
+  useEffect(() => {
     const controller = new AbortController();
     setSource(""); setSourceError(false);
     fetch(`/r/${name}.json`, { signal: controller.signal }).then(response => { if (!response.ok) throw Error("Source not available"); return response.json(); }).then(data => setSource(data.files[0].content)).catch(error => { if (error.name !== "AbortError") setSourceError(true); });
     return () => controller.abort();
   }, [name]);
+  function updateParam(key: string, value: string, defaultVal: string) {
+    const next = new URLSearchParams(search);
+    if (value === defaultVal) next.delete(key);
+    else next.set(key, value);
+    setSearch(next, { replace: true });
+  }
   function download() { const url = URL.createObjectURL(new Blob([source], { type: "text/plain" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${name}.tsx`; anchor.click(); URL.revokeObjectURL(url); }
   const related = catalog.filter(other => other.group === item.group && other.slug !== item.slug).slice(0, 3);
   return (
@@ -499,21 +514,42 @@ function ComponentDetail({ item }: { item: CatalogItem }) {
       <PreviewToolbar
         item={item}
         variant={variant}
-        onVariantChange={value => setSearch({ style: value }, { replace: true })}
+        onVariantChange={value => updateParam("style", value, item.variants[0])}
         tab={tab}
         onTabChange={setTab}
         source={source}
+        screenData={screenData}
+        onScreenDataChange={value => updateParam("data", value, "sample")}
+        screenLayout={screenLayout}
+        onScreenLayoutChange={value => updateParam("layout", value, "inset")}
+        onOpenFullscreen={item.folder === "screens" ? () => setFullscreen(true) : undefined}
       />
       <div className="detail-preview">
         {tab === "preview" ? (
-          <div className="detail-stage" role="tabpanel"><Preview key={name} item={item} variant={variant} /></div>
+          <div className={item.folder === "screens" ? "detail-stage detail-stage--screen" : "detail-stage"} role="tabpanel"><Preview key={name} item={item} variant={variant} /></div>
         ) : (
           <div className="source-pane" role="tabpanel">{sourceError ? <p>Source could not be loaded.</p> : source ? <pre><code>{source}</code></pre> : <p>Loading source…</p>}</div>
         )}
         <div className="detail-preview-footer"><span><Icon name={CodeIcon} size={15} /> {name}.tsx</span>{source && <button onClick={download} className="text-link"><Icon name={Download01Icon} size={16} /> Download TSX</button>}</div>
       </div>
+      {fullscreen && item.folder === "screens" && (
+        <div className="screen-fullscreen" role="dialog" aria-modal="true" aria-label={`${item.title} full screen preview`}>
+          <button
+            type="button"
+            className="screen-fullscreen__close"
+            aria-label="Exit full screen"
+            onClick={() => setFullscreen(false)}
+          >
+            <Icon name={Cancel01Icon} size={16} />
+            <span>Exit full screen</span>
+          </button>
+          <div className="screen-fullscreen__body">
+            <Preview key={`${name}-fs`} item={item} variant={variant} stage />
+          </div>
+        </div>
+      )}
       <section className="detail-section"><h2>Installation</h2><p>Run this command in your React project with shadcn initialized.</p><div className="command-box"><code>{command}</code><CopyButton text={command} label="Copy" /></div><p className="detail-note">This component is self-contained and includes its styles. You can also download the source file and import it directly.</p></section>
-      <section className="detail-section"><h2>Usage</h2><p>Import the component from the path created by your shadcn configuration.</p><div className="command-box"><code>{`import { ${item.slug === "otp-input" ? "OtpInput" : item.slug === "resizable" ? "ResizablePanelGroup" : item.slug === "region-dach" ? "RegionDach" : item.slug === "shimmer-loader" ? "ShimmerText" : item.title.replaceAll(" ", "")} } from "@/components/ui/${name}";`}</code></div><p className="detail-note">Review the exported props below to connect the component to your application data.</p></section>
+      <section className="detail-section"><h2>Usage</h2><p>Import the component from the path created by your shadcn configuration.</p><div className="command-box"><code>{`import { ${item.slug === "assistant-home" ? "AssistantHome" : item.slug === "otp-input" ? "OtpInput" : item.slug === "resizable" ? "ResizablePanelGroup" : item.slug === "region-dach" ? "RegionDach" : item.slug === "shimmer-loader" ? "ShimmerText" : item.title.replaceAll(" ", "")} } from "@/components/ui/${name}";`}</code></div><p className="detail-note">Review the exported props below to connect the component to your application data.</p></section>
       <ComponentDocs slug={item.slug} />
       {related.length > 0 && <section className="detail-section"><div className="section-head"><h2>Related components</h2><Link className="text-link" to={`/library/${item.group}`}>View category <Icon name={ArrowRight01Icon} size={16} /></Link></div><div className="related-links">{related.map(other => <Link to={`/component/${other.slug}`} key={other.slug}><strong>{other.title}</strong><span>{other.description}</span><Icon name={ArrowRight01Icon} size={17} /></Link>)}</div></section>}
     </div>
